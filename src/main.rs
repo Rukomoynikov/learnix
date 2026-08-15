@@ -17,7 +17,7 @@ use crate::sandbox::DockerSandbox;
 
 /// Default pinned Nix image. Pin the digest as well in production so upstream
 /// changes to nixpkgs can never silently change grading results.
-const DEFAULT_NIX_IMAGE: &str = "ghcr.io/nixos/nix:2.24.9";
+const DEFAULT_NIX_IMAGE: &str = "ghcr.io/nixos/nix:2.35.2";
 
 #[tokio::main]
 async fn main() -> Result<()> {

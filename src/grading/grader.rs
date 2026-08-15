@@ -83,6 +83,17 @@ pub fn interpret_eval_output(task: &TaskSpec, output: SandboxOutput) -> GradeRes
     }
 
     if output.exit_code != Some(0) {
+        // Infrastructure failure (e.g. the runner/Docker daemon is unreachable)
+        // is not the learner's fault — surface it as an internal error.
+        if is_infra_error(&output.stderr) {
+            return GradeResult {
+                status: SubmissionStatus::InternalError,
+                passed: false,
+                tests: Vec::new(),
+                duration_ms: output.duration_ms,
+                message: Some("The grading service is temporarily unavailable. Please try again.".to_string()),
+            };
+        }
         // Nix parser/evaluator error. Distinguish parse (syntax) errors so the
         // learner gets a more useful status.
         let status = if is_syntax_error(&output.stderr) {
@@ -140,6 +151,16 @@ pub fn interpret_eval_output(task: &TaskSpec, output: SandboxOutput) -> GradeRes
 fn is_syntax_error(stderr: &str) -> bool {
     let s = stderr.to_lowercase();
     s.contains("syntax error") || s.contains("unexpected") || s.contains("parse error")
+}
+
+/// Detects failures coming from the runner/Docker layer rather than from the
+/// learner's Nix code.
+fn is_infra_error(stderr: &str) -> bool {
+    let s = stderr.to_lowercase();
+    s.contains("cannot connect to the docker daemon")
+        || s.contains("docker daemon")
+        || s.contains("no such image")
+        || s.contains("permission denied while trying to connect")
 }
 
 /// Sanitizes a Nix / sandbox error message before showing it to the learner:
@@ -228,6 +249,14 @@ mod tests {
         o.stderr = "error: attribute 'a' missing".into();
         let r = interpret_eval_output(&task(), o);
         assert_eq!(r.status, SubmissionStatus::EvaluationError);
+    }
+
+    #[test]
+    fn docker_failure_is_internal_error() {
+        let mut o = out("", 1);
+        o.stderr = "Cannot connect to the Docker daemon at unix:///var/run/docker.sock.".into();
+        let r = interpret_eval_output(&task(), o);
+        assert_eq!(r.status, SubmissionStatus::InternalError);
     }
 
     #[test]

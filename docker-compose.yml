@@ -12,7 +12,7 @@ services:
     environment:
       DATABASE_URL: "sqlite:///data/learnnix.db"
       CONTENT_DIR: "content"
-      NIX_IMAGE: "ghcr.io/nixos/nix:2.24.9"
+      NIX_IMAGE: "ghcr.io/nixos/nix:2.35.2"
       BIND_ADDR: "0.0.0.0:3000"
     ports:
       - "3000:3000"

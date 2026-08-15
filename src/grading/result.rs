@@ -16,6 +16,7 @@ pub enum SubmissionStatus {
 }
 
 impl SubmissionStatus {
+    #[allow(dead_code)]
     pub fn is_passed(&self) -> bool {
         matches!(self, SubmissionStatus::Passed)
     }

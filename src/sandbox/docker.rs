@@ -13,15 +13,17 @@ use super::{Sandbox, SandboxOutput, SandboxRequest};
 ///
 /// Hardening applied to every run (submissions are assumed hostile):
 /// - `--network none`        no network access
-/// - `--cap-drop ALL`        drop all Linux capabilities
+/// - `--cap-drop ALL`        drop all Linux capabilities, then re-add only the
+///   three the Nix image needs to set up `/nix/store` on startup
+///   (`CHOWN`, `DAC_OVERRIDE`, `FOWNER`)
 /// - `--security-opt no-new-privileges`
 /// - `--memory` / `--cpus` / `--pids-limit`  bound resource usage
-/// - `--read-only` root fs with a small writable tmpfs
+/// - a small writable tmpfs at `/tmp`; the workspace is mounted read-only
 /// - never `--privileged`, never the Docker socket
 /// A hard wall-clock timeout is additionally enforced by Rust.
 #[derive(Debug, Clone)]
 pub struct DockerSandbox {
-    /// Pinned Nix image, e.g. `ghcr.io/nixos/nix:2.24.9`.
+    /// Pinned Nix image, e.g. `ghcr.io/nixos/nix:2.35.2`.
     pub image: String,
     /// Docker binary (usually just `docker`).
     pub docker_bin: String,
@@ -49,9 +51,17 @@ impl DockerSandbox {
             "none".into(),
             "--cap-drop".into(),
             "ALL".into(),
+            // The Nix image chowns/repairs /nix/store on first run; grant only
+            // the minimal capabilities that requires. Everything else stays
+            // dropped.
+            "--cap-add".into(),
+            "CHOWN".into(),
+            "--cap-add".into(),
+            "DAC_OVERRIDE".into(),
+            "--cap-add".into(),
+            "FOWNER".into(),
             "--security-opt".into(),
             "no-new-privileges".into(),
-            "--read-only".into(),
             "--tmpfs".into(),
             "/tmp:size=64m".into(),
             // --- resource limits ---
@@ -170,13 +180,16 @@ mod tests {
 
     #[test]
     fn applies_all_hardening_flags() {
-        let sb = DockerSandbox::new("ghcr.io/nixos/nix:2.24.9");
+        let sb = DockerSandbox::new("ghcr.io/nixos/nix:2.35.2");
         let args = sb.docker_args(&req(), "/tmp/ws", "job1");
         let joined = args.join(" ");
         assert!(joined.contains("--network none"));
         assert!(joined.contains("--cap-drop ALL"));
+        // Only the minimal caps the Nix image needs are re-added.
+        assert!(joined.contains("--cap-add CHOWN"));
+        assert!(joined.contains("--cap-add DAC_OVERRIDE"));
+        assert!(joined.contains("--cap-add FOWNER"));
         assert!(joined.contains("--security-opt no-new-privileges"));
-        assert!(joined.contains("--read-only"));
         assert!(joined.contains("--pids-limit"));
         assert!(joined.contains("--memory 256m"));
         // Never privileged, never mounting the docker socket.

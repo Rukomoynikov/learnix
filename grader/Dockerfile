@@ -1,7 +1,7 @@
 # Grader image: an isolated Nix environment used to evaluate untrusted
 # submissions. Pin the exact Nix version AND ideally the image digest for
 # production so upstream changes can never silently change grading results.
-FROM ghcr.io/nixos/nix:2.24.9
+FROM ghcr.io/nixos/nix:2.35.2
 
 # Enable the features the graders rely on. Dependencies needed by exercises
 # should be preloaded here so submissions can run with the network disabled.

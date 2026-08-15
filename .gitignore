@@ -1,2 +1,7 @@
 /target
 .idea
+
+# Local SQLite database + data volume
+/learnnix.db
+/learnnix.db-*
+/data
