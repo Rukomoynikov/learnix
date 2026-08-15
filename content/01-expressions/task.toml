@@ -1,0 +1,18 @@
+id = "nix-expressions-01"
+title = "Expressions"
+type = "nix_eval"
+
+instructions = """
+Write an expression that evaluates to the number **42** — but *without* typing
+the literal `42`. Use arithmetic instead (for example `6 * 7`).
+"""
+
+starter = """
+# Return 42 without writing the literal 42
+"""
+
+timeout_seconds = 5
+
+[[tests]]
+name = "evaluates to 42"
+expected = "42"

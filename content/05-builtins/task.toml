@@ -1,0 +1,34 @@
+id = "nix-builtins-01"
+title = "Transform data with builtins"
+type = "nix_eval"
+
+instructions = """
+Write a function that takes a **list of integers** and returns the sum of each
+element **doubled**.
+
+For example, given `[ 1 2 3 ]` it should return `12` (2 + 4 + 6).
+
+Hint: combine `builtins.map` with `builtins.foldl'`.
+"""
+
+starter = """
+xs:
+# double every element, then sum them
+"""
+
+timeout_seconds = 5
+
+[[tests]]
+name = "sums doubled values"
+input = "[ 1 2 3 ]"
+expected = "12"
+
+[[tests]]
+name = "empty list is zero"
+input = "[ ]"
+expected = "0"
+
+[[tests]]
+name = "handles a longer list"
+input = "[ 10 20 30 40 ]"
+expected = "200"

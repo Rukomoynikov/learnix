@@ -1,0 +1,117 @@
+:root {
+    --bg: #0f1115;
+    --panel: #171a21;
+    --panel-2: #1e222b;
+    --text: #e6e6e6;
+    --muted: #9aa4b2;
+    --accent: #7ebab5;
+    --accent-2: #5277c3;
+    --ok: #4caf7d;
+    --bad: #d9534f;
+    --border: #2a2f3a;
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.55;
+}
+
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+.topbar {
+    display: flex;
+    align-items: baseline;
+    gap: 1rem;
+    padding: 0.9rem 1.4rem;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+}
+.brand { font-weight: 700; font-size: 1.15rem; color: var(--text); }
+.tagline { color: var(--muted); font-size: 0.9rem; }
+
+.layout { display: grid; grid-template-columns: 300px 1fr; min-height: calc(100vh - 56px); }
+
+.sidebar {
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+    padding: 1.2rem 1rem;
+}
+.sidebar h2 { font-size: 0.95rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+.toc { list-style: none; padding: 0; margin: 0.6rem 0 0; }
+.toc-item { margin: 0.15rem 0; border-radius: 6px; }
+.toc-item.current { background: var(--panel-2); }
+.toc-link { display: block; padding: 0.45rem 0.6rem; border-radius: 6px; color: var(--text); }
+.toc-link.locked { color: var(--muted); cursor: not-allowed; }
+.toc-item.status-completed .toc-link { color: var(--ok); }
+
+.content { padding: 1.6rem 2rem; max-width: 900px; }
+
+.hero h1 { margin-top: 0; }
+.progressbar { height: 10px; background: var(--panel-2); border-radius: 999px; overflow: hidden; margin-top: 0.6rem; }
+.progressbar-fill { height: 100%; background: var(--accent); transition: width 0.3s; }
+
+.chapter-list { list-style: none; padding: 0; }
+.chapter {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 0.7rem 0.9rem; margin: 0.35rem 0;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
+}
+.chapter.status-completed { border-color: var(--ok); }
+.chapter-title.locked { color: var(--muted); }
+.chapter-badge { font-size: 0.8rem; color: var(--muted); }
+
+.lesson-body h1 { margin-top: 0; }
+.lesson-body pre, .challenge-instructions pre, .result-message {
+    background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px;
+    padding: 0.8rem 1rem; overflow: auto;
+}
+code { background: var(--panel-2); padding: 0.1rem 0.35rem; border-radius: 4px; }
+pre code { background: none; padding: 0; }
+
+.challenge {
+    margin-top: 2rem; padding: 1.2rem 1.4rem;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+}
+.editor-label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 0.3rem; }
+.editor {
+    width: 100%; font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 0.95rem;
+    background: #0b0d12; color: var(--text); border: 1px solid var(--border); border-radius: 8px;
+    padding: 0.8rem 1rem; resize: vertical;
+}
+.submit-row { display: flex; align-items: center; gap: 1rem; margin-top: 0.8rem; }
+.btn-run {
+    background: var(--accent-2); color: white; border: none; border-radius: 8px;
+    padding: 0.55rem 1.2rem; font-size: 0.95rem; cursor: pointer;
+}
+.btn-run:hover { filter: brightness(1.1); }
+.tests-hint { color: var(--muted); font-size: 0.85rem; margin-left: auto; }
+.spinner { color: var(--muted); }
+.htmx-indicator { display: none; }
+.htmx-request .htmx-indicator, .htmx-request.htmx-indicator { display: inline; }
+
+.result { margin-top: 1rem; }
+.result:empty { display: none; }
+.result-header { display: flex; align-items: center; gap: 1rem; font-weight: 600; }
+.result-count { color: var(--muted); font-weight: 400; }
+.result-duration { color: var(--muted); font-weight: 400; margin-left: auto; font-size: 0.85rem; }
+.result.status-passed .result-status { color: var(--ok); }
+.result.status-test_failure .result-status,
+.result.status-evaluation_error .result-status,
+.result.status-compile_error .result-status,
+.result.status-timeout .result-status,
+.result.status-internal_error .result-status { color: var(--bad); }
+
+.test-list { list-style: none; padding: 0; margin: 0.8rem 0 0; }
+.test { padding: 0.4rem 0.2rem; border-bottom: 1px solid var(--border); }
+.test .test-mark { display: inline-block; width: 1.2rem; }
+.test.pass .test-mark { color: var(--ok); }
+.test.fail .test-mark { color: var(--bad); }
+.test-detail { margin: 0.3rem 0 0.3rem 1.4rem; color: var(--muted); font-size: 0.9rem; }
+
+.locked-note { color: var(--muted); padding: 1rem; }

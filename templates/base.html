@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Learn Nix{% endblock %}</title>
+    <link rel="stylesheet" href="/static/app.css">
+    <script src="https://unpkg.com/htmx.org@1.9.12" defer></script>
+</head>
+<body>
+<header class="topbar">
+    <a class="brand" href="/">❄ Learn Nix</a>
+    <span class="tagline">A hands-on Nix curriculum</span>
+</header>
+<div class="layout">
+    <aside class="sidebar">
+        <h2>Nix Fundamentals</h2>
+        <ol class="toc">
+            {% for item in items %}
+            <li class="toc-item status-{{ item.status }} {% if item.current %}current{% endif %}">
+                {% if item.locked %}
+                <span class="toc-link locked" title="Complete the previous chapter to unlock">
+                    🔒 {{ item.order }}. {{ item.title }}
+                </span>
+                {% else %}
+                <a class="toc-link" href="/lessons/{{ item.slug }}">
+                    {% if item.status == "completed" %}✓{% else %}•{% endif %}
+                    {{ item.order }}. {{ item.title }}
+                </a>
+                {% endif %}
+            </li>
+            {% endfor %}
+        </ol>
+    </aside>
+    <main class="content">
+        {% block content %}{% endblock %}
+    </main>
+</div>
+</body>
+</html>

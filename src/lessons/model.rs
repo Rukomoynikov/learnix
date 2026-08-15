@@ -1,0 +1,81 @@
+use serde::{Deserialize, Serialize};
+
+/// The kind of grader used for a challenge.
+///
+/// This determines *how* a submission is tested. It intentionally lives next to
+/// the lesson definition (the "what constitutes success") and is independent of
+/// the sandbox (the "where untrusted code runs").
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TaskKind {
+    /// Evaluate a Nix expression / function and compare the resulting value.
+    NixEval,
+    /// Build a derivation and inspect the build result.
+    NixBuild,
+    /// Run a Nix command and inspect the produced environment.
+    NixCommand,
+    /// Non-Nix conceptual exercise that is still automatically verifiable.
+    Output,
+}
+
+impl Default for TaskKind {
+    fn default() -> Self {
+        TaskKind::NixEval
+    }
+}
+
+/// A single trusted grading case.
+///
+/// `input` and `expected` are raw Nix expressions. They are part of the trusted
+/// grading configuration and are never sent to the browser.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct TestCase {
+    /// Human readable name shown to the learner (e.g. "handles negative numbers").
+    pub name: String,
+    /// Optional Nix expression the solution function is applied to.
+    ///
+    /// When absent, the solution is treated as a value and compared directly.
+    #[serde(default)]
+    pub input: Option<String>,
+    /// The expected value expressed as a Nix expression.
+    pub expected: String,
+}
+
+/// A challenge specification loaded from `task.toml`.
+#[derive(Debug, Clone, Deserialize)]
+pub struct TaskSpec {
+    pub id: String,
+    pub title: String,
+    #[serde(rename = "type", default)]
+    pub kind: TaskKind,
+    pub instructions: String,
+    #[serde(default)]
+    pub starter: String,
+    #[serde(default = "default_timeout")]
+    pub timeout_seconds: u64,
+    #[serde(default)]
+    pub tests: Vec<TestCase>,
+}
+
+fn default_timeout() -> u64 {
+    5
+}
+
+/// A fully loaded lesson: rendered explanation + challenge specification.
+#[derive(Debug, Clone)]
+pub struct Lesson {
+    /// Stable slug derived from the directory name, e.g. `04-functions`.
+    pub slug: String,
+    /// Ordering index derived from the numeric directory prefix.
+    pub order: u32,
+    /// Rendered HTML of `lesson.md`.
+    pub body_html: String,
+    /// The challenge specification.
+    pub task: TaskSpec,
+}
+
+impl Lesson {
+    pub fn title(&self) -> &str {
+        &self.task.title
+    }
+}

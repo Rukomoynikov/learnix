@@ -1,0 +1,40 @@
+id = "nix-functions-01"
+title = "Create an add function"
+type = "nix_eval"
+
+instructions = """
+Create a Nix function accepting an attribute set with `a` and `b` and return
+their sum.
+
+Your `solution.nix` should evaluate to a **function**, for example:
+
+```nix
+{ a, b }:
+  # your code here
+```
+
+The grader will call your function with several attribute sets and check the
+result.
+"""
+
+starter = """
+{ a, b }:
+# your code here
+"""
+
+timeout_seconds = 5
+
+[[tests]]
+name = "adds two positive numbers"
+input = "{ a = 2; b = 3; }"
+expected = "5"
+
+[[tests]]
+name = "handles negative numbers"
+input = "{ a = -10; b = 20; }"
+expected = "10"
+
+[[tests]]
+name = "adds larger numbers"
+input = "{ a = 100; b = 25; }"
+expected = "125"

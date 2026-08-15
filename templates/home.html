@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Learn Nix{% endblock %}
+{% block content %}
+<section class="hero">
+    <h1>Learn Nix by doing</h1>
+    <p>
+        Write real Nix, run it in an isolated sandbox, and get instant feedback.
+        You have completed <strong>{{ completed }}</strong> of <strong>{{ total }}</strong> chapters.
+    </p>
+    <div class="progressbar">
+        <div class="progressbar-fill" style="width: {{ percent }}%"></div>
+    </div>
+</section>
+
+<section class="curriculum">
+    <h2>Curriculum</h2>
+    <ol class="chapter-list">
+        {% for item in items %}
+        <li class="chapter status-{{ item.status }}">
+            {% if item.locked %}
+            <span class="chapter-title locked">🔒 {{ item.order }}. {{ item.title }}</span>
+            <span class="chapter-badge">locked</span>
+            {% else %}
+            <a class="chapter-title" href="/lessons/{{ item.slug }}">{{ item.order }}. {{ item.title }}</a>
+            <span class="chapter-badge">
+                {% if item.status == "completed" %}✓ completed{% else %}start{% endif %}
+            </span>
+            {% endif %}
+        </li>
+        {% endfor %}
+    </ol>
+</section>
+{% endblock %}

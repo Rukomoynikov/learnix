@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} · Learn Nix{% endblock %}
+{% block content %}
+<article class="lesson">
+    <div class="lesson-body">
+        {{ body_html|safe }}
+    </div>
+
+    <section class="challenge">
+        <h2>Challenge</h2>
+        <div class="challenge-instructions">
+            {{ instructions_html|safe }}
+        </div>
+
+        {% if unlocked %}
+        <form class="submit-form"
+              hx-post="/lessons/{{ slug }}/submit"
+              hx-target="#result"
+              hx-swap="outerHTML"
+              hx-indicator="#spinner">
+            <label class="editor-label" for="source">solution.nix</label>
+            <textarea id="source" name="source" class="editor" spellcheck="false"
+                      rows="12">{{ starter }}</textarea>
+            <div class="submit-row">
+                <button type="submit" class="btn-run">Run / Submit</button>
+                <span id="spinner" class="spinner htmx-indicator">running…</span>
+                <span class="tests-hint">{{ tests_count }} hidden test{% if tests_count != 1 %}s{% endif %}</span>
+            </div>
+        </form>
+
+        <div id="result-slot">
+            {% if let Some(html) = result_html %}
+            {{ html|safe }}
+            {% else %}
+            <div class="result" id="result"></div>
+            {% endif %}
+        </div>
+        {% else %}
+        <div class="locked-note">
+            🔒 This chapter is locked. Complete the previous chapter to unlock it.
+        </div>
+        {% endif %}
+    </section>
+</article>
+{% endblock %}

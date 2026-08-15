@@ -1,0 +1,25 @@
+id = "nix-attrsets-01"
+title = "Lists and attribute sets"
+type = "nix_eval"
+
+instructions = """
+Produce an attribute set describing a project. It must contain exactly:
+
+- `name`      = `"nix"`
+- `version`   = `"2.24"`
+- `languages` = the list `[ "nix" ]`
+
+The grader compares your attribute set for equality.
+"""
+
+starter = """
+{
+  # fill in name, version and languages
+}
+"""
+
+timeout_seconds = 5
+
+[[tests]]
+name = "matches the expected attribute set"
+expected = '{ name = "nix"; version = "2.24"; languages = [ "nix" ]; }'

@@ -1,0 +1,25 @@
+# Local development composition.
+#
+# The web app spawns `docker run` for each submission via the DockerSandbox.
+# For the MVP that means the app container needs access to a Docker daemon.
+# In production, replace this with a separate rootless runner service reached
+# over a restricted internal protocol, so compromising the web server never
+# grants control of Docker.
+
+services:
+  web:
+    build: .
+    environment:
+      DATABASE_URL: "sqlite:///data/learnnix.db"
+      CONTENT_DIR: "content"
+      NIX_IMAGE: "ghcr.io/nixos/nix:2.24.9"
+      BIND_ADDR: "0.0.0.0:3000"
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./data:/data
+      # MVP only: gives the web app access to the host Docker daemon so it can
+      # launch grader containers. This is a security boundary to remove later
+      # (move to a dedicated rootless runner). NEVER mount this in production
+      # web servers.
+      - /var/run/docker.sock:/var/run/docker.sock

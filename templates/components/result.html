@@ -1,0 +1,30 @@
+<div class="result status-{{ result.status.as_str() }}" id="result">
+    <div class="result-header">
+        <span class="result-status">{{ result.status.label() }}</span>
+        {% if result.total_count() > 0 %}
+        <span class="result-count">{{ result.passed_count() }} / {{ result.total_count() }} tests passed</span>
+        {% endif %}
+        <span class="result-duration">{{ result.duration_ms }} ms</span>
+    </div>
+
+    {% if let Some(msg) = result.message %}
+    <pre class="result-message">{{ msg }}</pre>
+    {% endif %}
+
+    {% if result.total_count() > 0 %}
+    <ul class="test-list">
+        {% for t in result.tests %}
+        <li class="test {% if t.passed %}pass{% else %}fail{% endif %}">
+            <span class="test-mark">{% if t.passed %}✓{% else %}✗{% endif %}</span>
+            <span class="test-name">{{ t.name }}</span>
+            {% if !t.passed %}
+            <div class="test-detail">
+                {% if let Some(exp) = t.expected %}<div><em>Expected:</em> <code>{{ exp }}</code></div>{% endif %}
+                {% if let Some(act) = t.actual %}<div><em>Received:</em> <code>{{ act }}</code></div>{% endif %}
+            </div>
+            {% endif %}
+        </li>
+        {% endfor %}
+    </ul>
+    {% endif %}
+</div>

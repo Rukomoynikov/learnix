@@ -1,0 +1,21 @@
+id = "nix-let-in-01"
+title = "let ... in"
+type = "nix_eval"
+
+instructions = """
+Using a `let` binding, define a variable `name` set to `"Nix"` and produce the
+string `"Hello, Nix!"` using string interpolation.
+"""
+
+starter = """
+let
+  name = "Nix";
+in
+# build the greeting here
+"""
+
+timeout_seconds = 5
+
+[[tests]]
+name = "produces the greeting"
+expected = '"Hello, Nix!"'
