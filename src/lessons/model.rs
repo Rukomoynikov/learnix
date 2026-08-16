@@ -72,6 +72,14 @@ fn default_timeout() -> u64 {
     5
 }
 
+/// A bundled file shipped with a lesson (e.g. source code the learner packages).
+#[derive(Debug, Clone)]
+pub struct LessonAsset {
+    /// Path relative to the lesson workspace, e.g. `src/greet.sh`.
+    pub path: String,
+    pub contents: String,
+}
+
 /// A fully loaded lesson: rendered explanation + challenge specification.
 #[derive(Debug, Clone)]
 pub struct Lesson {
@@ -83,6 +91,8 @@ pub struct Lesson {
     pub body_html: String,
     /// The challenge specification.
     pub task: TaskSpec,
+    /// Extra files copied into the grading workspace alongside `solution.nix`.
+    pub assets: Vec<LessonAsset>,
 }
 
 impl Lesson {

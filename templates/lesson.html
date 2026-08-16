@@ -12,6 +12,18 @@
             {{ instructions_html|safe }}
         </div>
 
+        {% if !assets.is_empty() %}
+        <div class="lesson-assets">
+            <h3>Included files</h3>
+            {% for asset in assets %}
+            <div class="asset-file">
+                <label class="editor-label">{{ asset.path }}</label>
+                <pre class="asset-contents"><code>{{ asset.contents }}</code></pre>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
         {% if unlocked %}
         <form class="submit-form"
               hx-post="/lessons/{{ slug }}/submit"

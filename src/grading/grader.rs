@@ -20,10 +20,15 @@ impl<'a> Grader<'a> {
     }
 
     /// Grade a submission against a task, dispatching on the task kind.
-    pub async fn grade(&self, task: &TaskSpec, source: &str) -> GradeResult {
+    pub async fn grade(
+        &self,
+        task: &TaskSpec,
+        source: &str,
+        assets: &[crate::lessons::LessonAsset],
+    ) -> GradeResult {
         match task.kind {
             TaskKind::NixEval | TaskKind::Output => self.grade_nix_eval(task, source).await,
-            TaskKind::NixBuild => nix_build::grade(self.sandbox, task, source).await,
+            TaskKind::NixBuild => nix_build::grade(self.sandbox, task, source, assets).await,
             TaskKind::NixCommand => GradeResult {
                 status: SubmissionStatus::InternalError,
                 passed: false,

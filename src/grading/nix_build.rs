@@ -22,7 +22,7 @@ use std::time::Duration;
 use crate::grading::grader::sanitize_error;
 use crate::grading::nix_eval;
 use crate::grading::result::{GradeResult, SubmissionStatus, TestResult};
-use crate::lessons::TaskSpec;
+use crate::lessons::{LessonAsset, TaskSpec};
 use crate::sandbox::{Limits, Sandbox, SandboxRequest};
 
 /// Relative path of the file that holds the learner's submission.
@@ -31,7 +31,12 @@ pub const SOLUTION_FILE: &str = "solution.nix";
 pub const HARNESS_FILE: &str = "grade.sh";
 
 /// Grade a `nix_build` task: build the submission and inspect the result.
-pub async fn grade(sandbox: &dyn Sandbox, task: &TaskSpec, source: &str) -> GradeResult {
+pub async fn grade(
+    sandbox: &dyn Sandbox,
+    task: &TaskSpec,
+    source: &str,
+    assets: &[LessonAsset],
+) -> GradeResult {
     let harness = build_harness(task);
     // Building a derivation is heavier than evaluating a value: give it more
     // room than the eval grader while still bounding hostile submissions.
@@ -41,11 +46,15 @@ pub async fn grade(sandbox: &dyn Sandbox, task: &TaskSpec, source: &str) -> Grad
         pids: 256,
         ..Limits::default()
     };
+    let mut files = vec![
+        (SOLUTION_FILE.to_string(), source.to_string()),
+        (HARNESS_FILE.to_string(), harness),
+    ];
+    for asset in assets {
+        files.push((asset.path.clone(), asset.contents.clone()));
+    }
     let req = SandboxRequest {
-        files: vec![
-            (SOLUTION_FILE.to_string(), source.to_string()),
-            (HARNESS_FILE.to_string(), harness),
-        ],
+        files,
         argv: vec!["sh".into(), format!("./{HARNESS_FILE}")],
         limits,
     };

@@ -32,6 +32,7 @@ Shipped curriculum (chapters 1–6):
 | 4 | `04-functions` | `nix_eval` | Functions |
 | 5 | `05-builtins` | `nix_eval` | `builtins.*` |
 | 6 | `06-derivations` | `nix_build` | Derivations (first real builds) |
+| 7 | `07-package-something` | `nix_build` | Package bundled source (build + run) |
 
 Implemented infrastructure:
 
@@ -44,7 +45,7 @@ Implemented infrastructure:
 
 **Not yet implemented** (next milestones from `ProjectPlan.md`):
 
-- Chapter 7+ curriculum (package a real app, dev shells, flakes)
+- Chapter 8+ curriculum (dev shells, flakes)
 - `nix_command` grader (`TaskKind::NixCommand` returns internal error today)
 - Authentication (all visitors share `DEFAULT_USER_ID`)
 - Polish: CodeMirror editor, hints, attempt history, richer Nix errors

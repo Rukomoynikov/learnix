@@ -39,7 +39,7 @@ pub async fn submit(
     }
 
     let grader = Grader::new(state.sandbox.as_ref());
-    let result = grader.grade(&lesson.task, &form.source).await;
+    let result = grader.grade(&lesson.task, &form.source, &lesson.assets).await;
 
     if let Err(e) = state
         .db

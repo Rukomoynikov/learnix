@@ -78,6 +78,10 @@ pre code { background: none; padding: 0; }
     margin-top: 2rem; padding: 1.2rem 1.4rem;
     background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
 }
+.lesson-assets { margin: 1rem 0 1.2rem; }
+.lesson-assets h3 { margin: 0 0 0.6rem; font-size: 0.95rem; color: var(--muted); }
+.asset-file + .asset-file { margin-top: 0.8rem; }
+.asset-contents { margin: 0.35rem 0 0; font-size: 0.9rem; }
 .editor-label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 0.3rem; }
 .editor {
     width: 100%; font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 0.95rem;

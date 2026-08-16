@@ -1,0 +1,41 @@
+id = "nix-package-01"
+title = "Package a shell script"
+type = "nix_build"
+
+instructions = """
+A small shell program is included in **`src/greet.sh`**. Write a Nix **package**
+(a derivation) named `greet` that:
+
+1. Takes `./src` as its `src` input
+2. Installs an executable at **`bin/greet`** in the build output
+3. When run, prints exactly **`Hello from greet!`**
+
+Use a `/bin/sh` builder. When you submit, the grader builds your package in an
+isolated `/nix/store` and runs the installed program.
+"""
+
+starter = """
+derivation {
+  name = "greet";
+  system = builtins.currentSystem;
+  builder = "/bin/sh";
+  src = ./src;
+  args = [ "-c" "# install src/greet.sh as $out/bin/greet" ];
+}
+"""
+
+timeout_seconds = 120
+
+[[tests]]
+name = "evaluates to a derivation"
+check = "is_derivation"
+
+[[tests]]
+name = "package builds successfully"
+check = "builds"
+
+[[tests]]
+name = "greet prints the expected message"
+check = "run_output"
+input = "bin/greet"
+expected = "Hello from greet!"

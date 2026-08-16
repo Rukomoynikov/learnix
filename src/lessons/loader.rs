@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use anyhow::{bail, Context, Result};
 use pulldown_cmark::{html, Options, Parser};
 
-use super::model::{Lesson, TaskSpec};
+use super::model::{Lesson, LessonAsset, TaskSpec};
 
 /// Loads and validates the whole curriculum from a content directory.
 ///
@@ -76,12 +76,54 @@ fn load_lesson(dir: &Path) -> Result<Lesson> {
     let task: TaskSpec = toml::from_str(&task_raw)
         .with_context(|| format!("parsing {}", task_path.display()))?;
 
+    let assets = load_assets(dir)?;
+
     Ok(Lesson {
         slug,
         order,
         body_html,
         task,
+        assets,
     })
+}
+
+/// Loads every file under a lesson directory except the lesson spec files.
+fn load_assets(dir: &Path) -> Result<Vec<LessonAsset>> {
+    let mut assets = Vec::new();
+    collect_assets(dir, dir, &mut assets)?;
+    assets.sort_by(|a, b| a.path.cmp(&b.path));
+    Ok(assets)
+}
+
+fn collect_assets(root: &Path, current: &Path, out: &mut Vec<LessonAsset>) -> Result<()> {
+    for entry in std::fs::read_dir(current)
+        .with_context(|| format!("reading assets in {}", current.display()))?
+    {
+        let entry = entry?;
+        let path = entry.path();
+        if path.is_dir() {
+            collect_assets(root, &path, out)?;
+            continue;
+        }
+        let name = path
+            .file_name()
+            .and_then(|s| s.to_str())
+            .context("invalid asset file name")?;
+        if name == "lesson.md" || name == "task.toml" {
+            continue;
+        }
+        let rel = path
+            .strip_prefix(root)
+            .with_context(|| format!("asset path outside lesson dir: {}", path.display()))?;
+        let rel_str = rel.to_string_lossy().replace('\\', "/");
+        let contents = std::fs::read_to_string(&path)
+            .with_context(|| format!("reading asset {}", path.display()))?;
+        out.push(LessonAsset {
+            path: rel_str,
+            contents,
+        });
+    }
+    Ok(())
 }
 
 /// Renders GitHub-flavoured-ish markdown to HTML.
@@ -171,6 +213,38 @@ expected = "42"
         assert_eq!(l.task.id, "intro-01");
         assert_eq!(l.task.tests.len(), 1);
         assert!(l.body_html.contains("<h1>Hello</h1>"));
+        assert!(l.assets.is_empty());
+    }
+
+    #[test]
+    fn loads_bundled_assets() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path().join("07-package");
+        std::fs::create_dir(&dir).unwrap();
+        std::fs::create_dir(dir.join("src")).unwrap();
+        std::fs::write(dir.join("lesson.md"), "# Package\n").unwrap();
+        std::fs::write(dir.join("src/greet.sh"), "#!/bin/sh\necho hi\n").unwrap();
+        std::fs::write(
+            dir.join("task.toml"),
+            r#"
+id = "pkg-01"
+title = "Package"
+type = "nix_build"
+instructions = "do it"
+starter = "derivation { }"
+timeout_seconds = 60
+[[tests]]
+name = "builds"
+check = "builds"
+"#,
+        )
+        .unwrap();
+
+        let cur = Curriculum::load(tmp.path()).unwrap();
+        let assets = &cur.lessons[0].assets;
+        assert_eq!(assets.len(), 1);
+        assert_eq!(assets[0].path, "src/greet.sh");
+        assert!(assets[0].contents.contains("echo hi"));
     }
 
     #[test]
