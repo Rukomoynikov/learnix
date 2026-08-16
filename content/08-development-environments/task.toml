@@ -1,0 +1,47 @@
+id = "nix-dev-env-01"
+title = "Create a Development Environment"
+type = "nix_build"
+
+instructions = """
+Your team needs a consistent development environment for a new project. Create a `shell.nix` file that provides the following tools:
+
+1. **git** – for version control
+2. **python3** – for Python development  
+3. **nodejs** – for JavaScript/Node.js development
+4. **curl** – for HTTP requests
+5. **jq** – for JSON processing
+6. **tree** – for directory visualization
+
+The environment should use `pkgs.mkShell` and include all tools in the `buildInputs` list. 
+
+In Nix, `mkShell` creates a special kind of derivation that represents a development environment. While you typically use `nix-shell` to enter these environments interactively, they can still be built as derivations.
+
+The grader will verify that:
+1. Your expression evaluates to a valid derivation
+2. The derivation can be built successfully
+
+This ensures your development environment is correctly defined, even though in practice you'd use `nix-shell` to enter it rather than `nix-build` to build it.
+
+Use the provided `src/check-tools.sh` script to verify your environment works correctly in a real nix-shell.
+"""
+
+starter = """
+# Development environment for the project team
+{ pkgs ? import <nixpkgs> {} }:
+
+pkgs.mkShell {
+  buildInputs = [
+    # Add the required tools here
+  ];
+}
+"""
+
+timeout_seconds = 120
+
+[[tests]]
+name = "evaluates to a derivation"
+check = "is_derivation"
+
+[[tests]]
+name = "environment builds successfully"
+check = "builds"
