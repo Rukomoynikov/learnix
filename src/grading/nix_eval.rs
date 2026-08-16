@@ -106,6 +106,7 @@ mod tests {
             name: "adds".into(),
             input: Some("{ a = 2; b = 3; }".into()),
             expected: "5".into(),
+            check: None,
         }]);
         let h = build_harness(&task);
         assert!(h.contains("import ./solution.nix"));
@@ -121,6 +122,7 @@ mod tests {
             name: "value".into(),
             input: None,
             expected: "42".into(),
+            check: None,
         }]);
         let h = build_harness(&task);
         assert!(h.contains("actual = solution;"));

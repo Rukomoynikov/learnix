@@ -193,8 +193,8 @@ mod tests {
             starter: String::new(),
             timeout_seconds: 5,
             tests: vec![
-                TestCase { name: "a".into(), input: Some("{a=2;b=3;}".into()), expected: "5".into() },
-                TestCase { name: "b".into(), input: Some("{a=1;b=1;}".into()), expected: "2".into() },
+                TestCase { name: "a".into(), input: Some("{a=2;b=3;}".into()), expected: "5".into(), check: None },
+                TestCase { name: "b".into(), input: Some("{a=1;b=1;}".into()), expected: "2".into(), check: None },
             ],
         }
     }

@@ -1,0 +1,39 @@
+id = "nix-derivations-01"
+title = "Build your first derivation"
+type = "nix_build"
+
+instructions = """
+Move from the Nix *language* to the Nix *package manager*.
+
+Write a **derivation** named `hello` whose build output is a file containing
+the exact text `Hello, Nix!`.
+
+Use the `derivation` builtin with a `/bin/sh` builder that writes the greeting
+to `$out`. When you submit, the grader will actually **build** your derivation
+in an isolated `/nix/store` and inspect the result.
+"""
+
+starter = """
+derivation {
+  name = "hello";
+  system = builtins.currentSystem;
+  builder = "/bin/sh";
+  args = [ "-c" "# write 'Hello, Nix!' to $out" ];
+}
+"""
+
+# Building a derivation is heavier than evaluating a value; allow more time.
+timeout_seconds = 120
+
+[[tests]]
+name = "evaluates to a derivation"
+check = "is_derivation"
+
+[[tests]]
+name = "derivation builds successfully"
+check = "builds"
+
+[[tests]]
+name = "output contains the greeting"
+check = "output_contains"
+expected = "Hello, Nix!"

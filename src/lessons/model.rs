@@ -38,7 +38,18 @@ pub struct TestCase {
     #[serde(default)]
     pub input: Option<String>,
     /// The expected value expressed as a Nix expression.
+    ///
+    /// For `nix_build` tasks this is reused as the expected substring
+    /// (`output_contains`) or the exact expected stdout (`run_output`), and is
+    /// optional for structural checks like `is_derivation` / `builds`.
+    #[serde(default)]
     pub expected: String,
+    /// The kind of check to perform. Only meaningful for `nix_build` tasks.
+    ///
+    /// One of: `is_derivation`, `builds`, `output_contains`, `run_output`.
+    /// `nix_eval` ignores this field and always compares values.
+    #[serde(default)]
+    pub check: Option<String>,
 }
 
 /// A challenge specification loaded from `task.toml`.
