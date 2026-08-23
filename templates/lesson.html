@@ -12,6 +12,23 @@
             {{ instructions_html|safe }}
         </div>
 
+        {% if !hints_html.is_empty() %}
+        <section class="hints" data-hints aria-labelledby="hints-heading">
+            <div class="hints-heading-row">
+                <h3 id="hints-heading">Need a nudge?</h3>
+                <button type="button" class="btn-secondary btn-hint" data-reveal-hint
+                        aria-controls="hint-list" aria-expanded="false">
+                    Show a hint
+                </button>
+            </div>
+            <ol class="hint-list" id="hint-list">
+                {% for hint in hints_html %}
+                <li class="hint" hidden>{{ hint|safe }}</li>
+                {% endfor %}
+            </ol>
+        </section>
+        {% endif %}
+
         {% if !assets.is_empty() %}
         <div class="lesson-assets">
             <h3>Included files</h3>
@@ -31,10 +48,13 @@
               hx-swap="outerHTML"
               hx-indicator="#spinner">
             <label class="editor-label" for="source">solution.nix</label>
+            <div id="editor-host" class="editor-host"></div>
             <textarea id="source" name="source" class="editor" spellcheck="false"
                       rows="12">{{ starter }}</textarea>
+            <textarea id="starter-source" hidden disabled>{{ original_starter }}</textarea>
             <div class="submit-row">
                 <button type="submit" class="btn-run">Run / Submit</button>
+                <button type="button" class="btn-secondary" data-reset-editor>Reset solution</button>
                 <span id="spinner" class="spinner htmx-indicator">running…</span>
                 <span class="tests-hint">{{ tests_count }} hidden test{% if tests_count != 1 %}s{% endif %}</span>
             </div>
@@ -47,6 +67,8 @@
             <div class="result" id="result"></div>
             {% endif %}
         </div>
+
+        {{ attempt_history_html|safe }}
         {% else %}
         <div class="locked-note">
             🔒 This chapter is locked. Complete the previous chapter to unlock it.

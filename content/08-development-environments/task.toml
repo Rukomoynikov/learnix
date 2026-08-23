@@ -36,6 +36,11 @@ pkgs.mkShell {
 }
 """
 
+hints = [
+  "Every package in `buildInputs` should be referenced through the `pkgs` argument, such as `pkgs.git`.",
+  "Keep `pkgs.mkShell` as the outer expression and add one `pkgs.<name>` entry for each of the six required tools between the list brackets.",
+]
+
 timeout_seconds = 120
 
 [[tests]]

@@ -32,8 +32,8 @@ impl Curriculum {
         entries.sort();
 
         for dir in entries {
-            let lesson = load_lesson(&dir)
-                .with_context(|| format!("loading lesson {}", dir.display()))?;
+            let lesson =
+                load_lesson(&dir).with_context(|| format!("loading lesson {}", dir.display()))?;
             lessons.push(lesson);
         }
 
@@ -73,8 +73,8 @@ fn load_lesson(dir: &Path) -> Result<Lesson> {
     let task_path = dir.join("task.toml");
     let task_raw = std::fs::read_to_string(&task_path)
         .with_context(|| format!("reading {}", task_path.display()))?;
-    let task: TaskSpec = toml::from_str(&task_raw)
-        .with_context(|| format!("parsing {}", task_path.display()))?;
+    let task: TaskSpec =
+        toml::from_str(&task_raw).with_context(|| format!("parsing {}", task_path.display()))?;
 
     let assets = load_assets(dir)?;
 
@@ -212,6 +212,7 @@ expected = "42"
         assert_eq!(l.order, 1);
         assert_eq!(l.task.id, "intro-01");
         assert_eq!(l.task.tests.len(), 1);
+        assert!(l.task.hints.is_empty());
         assert!(l.body_html.contains("<h1>Hello</h1>"));
         assert!(l.assets.is_empty());
     }
@@ -251,5 +252,30 @@ check = "builds"
     fn rejects_empty_content_dir() {
         let tmp = tempfile::tempdir().unwrap();
         assert!(Curriculum::load(tmp.path()).is_err());
+    }
+
+    #[test]
+    fn loads_markdown_hints() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path().join("01-hints");
+        std::fs::create_dir(&dir).unwrap();
+        std::fs::write(dir.join("lesson.md"), "# Hints\n").unwrap();
+        std::fs::write(
+            dir.join("task.toml"),
+            r#"
+id = "hints-01"
+title = "Hints"
+instructions = "do it"
+hints = ["Try **binding** the value.", "Use `let ... in`."]
+[[tests]]
+name = "value"
+expected = "42"
+"#,
+        )
+        .unwrap();
+
+        let cur = Curriculum::load(tmp.path()).unwrap();
+        assert_eq!(cur.lessons[0].task.hints.len(), 2);
+        assert!(cur.lessons[0].task.hints[0].contains("**binding**"));
     }
 }

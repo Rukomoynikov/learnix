@@ -22,6 +22,11 @@ starter = """
 # your code here
 """
 
+hints = [
+  "Keep the `{ a, b }:` argument pattern; the expression after the colon becomes the function result.",
+  "Nix addition uses `+`, so combine the two bound argument names directly.",
+]
+
 timeout_seconds = 5
 
 [[tests]]

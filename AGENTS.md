@@ -19,10 +19,11 @@ to the browser. Never collapse grading logic into route handlers.
 
 ## Current status
 
-**MVP learning loop is complete** (Read → Write Nix → Run in Docker → Verify →
-Feedback).
+**MVP learning loop and polish phase are complete** (Read → Write Nix → Run in
+Docker → Verify → Feedback, plus CodeMirror, progressive hints, reset, recent
+attempt history, and richer Nix diagnostics).
 
-Shipped curriculum (chapters 1–6):
+Shipped curriculum (chapters 1–8):
 
 | # | Slug | Grader | Topic |
 |---|------|--------|-------|
@@ -33,6 +34,7 @@ Shipped curriculum (chapters 1–6):
 | 5 | `05-builtins` | `nix_eval` | `builtins.*` |
 | 6 | `06-derivations` | `nix_build` | Derivations (first real builds) |
 | 7 | `07-package-something` | `nix_build` | Package bundled source (build + run) |
+| 8 | `08-development-environments` | `nix_build` | Reproducible development environments |
 
 Implemented infrastructure:
 
@@ -45,10 +47,9 @@ Implemented infrastructure:
 
 **Not yet implemented** (next milestones from `ProjectPlan.md`):
 
-- Chapter 8+ curriculum (dev shells, flakes)
+- Chapter 9+ curriculum (flakes)
 - `nix_command` grader (`TaskKind::NixCommand` returns internal error today)
 - Authentication (all visitors share `DEFAULT_USER_ID`)
-- Polish: CodeMirror editor, hints, attempt history, richer Nix errors
 
 When adding features, extend existing modules rather than introducing parallel
 systems.
@@ -76,6 +77,10 @@ ProjectPlan.md         # authoritative product/architecture doc
 ## Commands
 
 ```bash
+# Build the browser editor (first run, or after frontend changes)
+npm ci
+npm run build
+
 # Pull the pinned Nix image (required for live grading)
 docker pull ghcr.io/nixos/nix:2.35.2
 
@@ -85,6 +90,9 @@ cargo run
 
 # Unit tests (no Docker daemon needed)
 cargo test
+
+# Watch the editor bundle during frontend work
+npm run watch
 
 # Docker Compose (mounts Docker socket into web container — dev/MVP only)
 docker compose up --build

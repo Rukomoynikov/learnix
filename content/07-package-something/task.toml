@@ -24,6 +24,11 @@ derivation {
 }
 """
 
+hints = [
+  "With `src = ./src`, the builder can read the bundled script from `$src/greet.sh`.",
+  "Create `$out/bin`, copy the script there as `greet`, and mark it executable inside the command passed after `-c`.",
+]
+
 timeout_seconds = 120
 
 [[tests]]

@@ -514,7 +514,6 @@ Progress
 completed lessons
 chapter unlocking
 nix_build grader
-Authentication
 Polish
 CodeMirror
 hints

@@ -7,8 +7,21 @@
         <span class="result-duration">{{ result.duration_ms }} ms</span>
     </div>
 
+    <p class="result-summary">{{ summary }}</p>
+
     {% if let Some(msg) = result.message %}
-    <pre class="result-message">{{ msg }}</pre>
+    <div class="result-diagnostic">
+        {% if let Some(line) = diagnostic_line %}
+        <button type="button" class="diagnostic-location" data-editor-line="{{ line }}"
+                {% if let Some(column) = diagnostic_column %}data-editor-column="{{ column }}"{% endif %}>
+            Jump to solution.nix:{{ line }}{% if let Some(column) = diagnostic_column %}:{{ column }}{% endif %}
+        </button>
+        {% endif %}
+        <details open>
+            <summary>Details</summary>
+            <pre class="result-message">{{ msg }}</pre>
+        </details>
+    </div>
     {% endif %}
 
     {% if result.total_count() > 0 %}
@@ -19,8 +32,7 @@
             <span class="test-name">{{ t.name }}</span>
             {% if !t.passed %}
             <div class="test-detail">
-                {% if let Some(exp) = t.expected %}<div><em>Expected:</em> <code>{{ exp }}</code></div>{% endif %}
-                {% if let Some(act) = t.actual %}<div><em>Received:</em> <code>{{ act }}</code></div>{% endif %}
+                {% if let Some(act) = t.actual %}<div><em>Your result:</em> <code>{{ act }}</code></div>{% endif %}
             </div>
             {% endif %}
         </li>

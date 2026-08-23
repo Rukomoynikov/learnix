@@ -14,6 +14,11 @@ in
 # build the greeting here
 """
 
+hints = [
+  "A `let` expression declares bindings before `in`; each binding ends with a semicolon.",
+  "After `in`, put `${name}` inside a double-quoted string to interpolate the binding.",
+]
+
 timeout_seconds = 5
 
 [[tests]]

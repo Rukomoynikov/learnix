@@ -1,0 +1,36 @@
+<section class="attempt-history" id="attempt-history" {% if oob %}hx-swap-oob="outerHTML"{% endif %}>
+    <details>
+        <summary>
+            Attempt history
+            <span class="attempt-count">{{ attempts.len() }} recent</span>
+        </summary>
+
+        {% if attempts.is_empty() %}
+        <p class="history-empty">No attempts yet. Your latest ten submissions will appear here.</p>
+        {% else %}
+        <ol class="attempt-list">
+            {% for attempt in attempts %}
+            <li class="attempt status-{{ attempt.status }}">
+                <div class="attempt-summary">
+                    <span class="attempt-status">{{ attempt.status_label }}</span>
+                    <time datetime="{{ attempt.created_at_iso }}" data-local-time>
+                        {{ attempt.created_at_fallback }}
+                    </time>
+                    <span class="attempt-duration">{{ attempt.duration_ms }} ms</span>
+                </div>
+                <div class="attempt-actions">
+                    <details class="attempt-source-preview">
+                        <summary>View source</summary>
+                        <pre><code>{{ attempt.source }}</code></pre>
+                    </details>
+                    <textarea class="attempt-source" hidden disabled>{{ attempt.source }}</textarea>
+                    <button type="button" class="btn-secondary btn-restore" data-restore-attempt>
+                        Restore in editor
+                    </button>
+                </div>
+            </li>
+            {% endfor %}
+        </ol>
+        {% endif %}
+    </details>
+</section>

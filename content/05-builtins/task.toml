@@ -16,6 +16,11 @@ xs:
 # double every element, then sum them
 """
 
+hints = [
+  "First map a doubling function across `xs`, then fold the resulting list.",
+  "`builtins.foldl'` takes a reducer, an initial accumulator, and a list. An addition reducer can be written `acc: x: acc + x`.",
+]
+
 timeout_seconds = 5
 
 [[tests]]

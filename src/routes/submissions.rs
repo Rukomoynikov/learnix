@@ -5,7 +5,7 @@ use serde::Deserialize;
 use crate::app::AppState;
 use crate::db::DEFAULT_USER_ID;
 use crate::grading::Grader;
-use crate::routes::{is_unlocked, render_result};
+use crate::routes::{is_unlocked, render_attempt_history, render_result, HISTORY_LIMIT};
 
 #[derive(Deserialize)]
 pub struct SubmitForm {
@@ -39,7 +39,9 @@ pub async fn submit(
     }
 
     let grader = Grader::new(state.sandbox.as_ref());
-    let result = grader.grade(&lesson.task, &form.source, &lesson.assets).await;
+    let result = grader
+        .grade(&lesson.task, &form.source, &lesson.assets)
+        .await;
 
     if let Err(e) = state
         .db
@@ -49,8 +51,22 @@ pub async fn submit(
         return super::internal_error(e);
     }
 
-    match render_result(result) {
-        Ok(html) => Html(html).into_response(),
-        Err(e) => super::internal_error(anyhow::anyhow!(e)),
-    }
+    let result_html = match render_result(result) {
+        Ok(html) => html,
+        Err(e) => return super::internal_error(anyhow::anyhow!(e)),
+    };
+    let history = match state
+        .db
+        .recent_submissions(DEFAULT_USER_ID, &slug, HISTORY_LIMIT)
+        .await
+    {
+        Ok(history) => history,
+        Err(e) => return super::internal_error(e),
+    };
+    let history_html = match render_attempt_history(&history, true) {
+        Ok(html) => html,
+        Err(e) => return super::internal_error(anyhow::anyhow!(e)),
+    };
+
+    Html(format!("{result_html}{history_html}")).into_response()
 }

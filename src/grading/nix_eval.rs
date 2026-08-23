@@ -30,9 +30,7 @@ pub fn build_harness(task: &TaskSpec) -> String {
         ));
     }
 
-    format!(
-        "let\n  solution = import ./{SOLUTION_FILE};\nin [\n{cases}]\n"
-    )
+    format!("let\n  solution = import ./{SOLUTION_FILE};\nin [\n{cases}]\n")
 }
 
 /// Escapes a Rust string into a Nix double-quoted string literal.
@@ -95,6 +93,7 @@ mod tests {
             kind: TaskKind::NixEval,
             instructions: String::new(),
             starter: String::new(),
+            hints: Vec::new(),
             timeout_seconds: 5,
             tests,
         }

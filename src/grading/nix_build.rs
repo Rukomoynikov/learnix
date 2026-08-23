@@ -112,20 +112,10 @@ pub fn interpret_build_output(
 
     let tests: Vec<TestResult> = raw
         .into_iter()
-        .zip(task.tests.iter())
-        .map(|(rc, spec)| {
-            // Only show an expected value for content/run checks; structural
-            // checks (is_derivation / builds) have no meaningful expected.
-            let expected = match spec.check.as_deref() {
-                Some("output_contains") | Some("run_output") => Some(spec.expected.clone()),
-                _ => None,
-            };
-            TestResult {
-                name: rc.name,
-                passed: rc.passed,
-                expected,
-                actual: None,
-            }
+        .map(|rc| TestResult {
+            name: rc.name,
+            passed: rc.passed,
+            actual: None,
         })
         .collect();
 
@@ -139,7 +129,8 @@ pub fn interpret_build_output(
         passed: all_passed,
         tests,
         duration_ms: output.duration_ms,
-        message: None,
+        message: (!all_passed && !output.stderr.trim().is_empty())
+            .then(|| sanitize_error(&output.stderr)),
     }
 }
 
@@ -190,7 +181,8 @@ pub fn build_harness(task: &TaskSpec) -> String {
          OUT=$(nix-build ./{SOLUTION_FILE} --no-out-link --option substitute false --option build-users-group '' 2>/tmp/build.err); BRC=$?\n\
          if [ $BRC -eq 0 ]; then BUILT=true; else BUILT=false; fi\n\
          printf '['\n\
-         {checks}printf ']\\n'\n"
+         {checks}printf ']\\n'\n\
+         if [ \"$BUILT\" = false ] && [ -s /tmp/build.err ]; then cat /tmp/build.err >&2; fi\n"
     )
 }
 
@@ -240,11 +232,27 @@ mod tests {
             kind: TaskKind::NixBuild,
             instructions: String::new(),
             starter: String::new(),
+            hints: Vec::new(),
             timeout_seconds: 60,
             tests: vec![
-                TestCase { name: "is a derivation".into(), input: None, expected: String::new(), check: Some("is_derivation".into()) },
-                TestCase { name: "builds".into(), input: None, expected: String::new(), check: Some("builds".into()) },
-                TestCase { name: "greets".into(), input: None, expected: "Hello, Nix!".into(), check: Some("output_contains".into()) },
+                TestCase {
+                    name: "is a derivation".into(),
+                    input: None,
+                    expected: String::new(),
+                    check: Some("is_derivation".into()),
+                },
+                TestCase {
+                    name: "builds".into(),
+                    input: None,
+                    expected: String::new(),
+                    check: Some("builds".into()),
+                },
+                TestCase {
+                    name: "greets".into(),
+                    input: None,
+                    expected: "Hello, Nix!".into(),
+                    check: Some("output_contains".into()),
+                },
             ],
         }
     }
@@ -289,19 +297,21 @@ mod tests {
 
     #[test]
     fn all_passed_is_passed() {
-        let o = out(r#"[{"name":"is a derivation","passed":true},{"name":"builds","passed":true},{"name":"greets","passed":true}]"#);
+        let o = out(
+            r#"[{"name":"is a derivation","passed":true},{"name":"builds","passed":true},{"name":"greets","passed":true}]"#,
+        );
         let r = interpret_build_output(&task(), o);
         assert_eq!(r.status, SubmissionStatus::Passed);
         assert!(r.passed);
         assert_eq!(r.passed_count(), 3);
-        // Only the content check exposes an expected value.
-        assert_eq!(r.tests[2].expected.as_deref(), Some("Hello, Nix!"));
-        assert!(r.tests[0].expected.is_none());
+        assert!(r.tests.iter().all(|test| test.actual.is_none()));
     }
 
     #[test]
     fn partial_failure_is_test_failure() {
-        let o = out(r#"[{"name":"is a derivation","passed":true},{"name":"builds","passed":false},{"name":"greets","passed":false}]"#);
+        let o = out(
+            r#"[{"name":"is a derivation","passed":true},{"name":"builds","passed":false},{"name":"greets","passed":false}]"#,
+        );
         let r = interpret_build_output(&task(), o);
         assert_eq!(r.status, SubmissionStatus::TestFailure);
         assert_eq!(r.passed_count(), 1);
@@ -317,8 +327,25 @@ mod tests {
 
     #[test]
     fn timeout_is_reported() {
-        let o = SandboxOutput { stdout: String::new(), stderr: String::new(), exit_code: None, timed_out: true, duration_ms: 60000 };
+        let o = SandboxOutput {
+            stdout: String::new(),
+            stderr: String::new(),
+            exit_code: None,
+            timed_out: true,
+            duration_ms: 60000,
+        };
         let r = interpret_build_output(&task(), o);
         assert_eq!(r.status, SubmissionStatus::Timeout);
+    }
+
+    #[test]
+    fn build_failure_preserves_json_and_surfaces_stderr() {
+        let mut o = out(
+            r#"[{"name":"is a derivation","passed":true},{"name":"builds","passed":false},{"name":"greets","passed":false}]"#,
+        );
+        o.stderr = "error at /workspace/solution.nix:4:2".into();
+        let r = interpret_build_output(&task(), o);
+        assert_eq!(r.status, SubmissionStatus::TestFailure);
+        assert_eq!(r.message.as_deref(), Some("error at solution.nix:4:2"));
     }
 }

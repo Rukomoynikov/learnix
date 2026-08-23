@@ -1,0 +1,8 @@
+.git
+target
+node_modules
+data
+learnnix.db
+learnnix.db-*
+static/editor.js
+static/editor.js.map

@@ -1,8 +1,8 @@
 use std::time::Duration;
 
+use crate::grading::nix_build;
 use crate::grading::nix_eval;
 use crate::grading::result::{GradeResult, SubmissionStatus, TestResult};
-use crate::grading::nix_build;
 use crate::lessons::{TaskKind, TaskSpec};
 use crate::sandbox::{Limits, Sandbox, SandboxOutput, SandboxRequest};
 
@@ -96,7 +96,9 @@ pub fn interpret_eval_output(task: &TaskSpec, output: SandboxOutput) -> GradeRes
                 passed: false,
                 tests: Vec::new(),
                 duration_ms: output.duration_ms,
-                message: Some("The grading service is temporarily unavailable. Please try again.".to_string()),
+                message: Some(
+                    "The grading service is temporarily unavailable. Please try again.".to_string(),
+                ),
             };
         }
         // Nix parser/evaluator error. Distinguish parse (syntax) errors so the
@@ -131,10 +133,9 @@ pub fn interpret_eval_output(task: &TaskSpec, output: SandboxOutput) -> GradeRes
     let tests: Vec<TestResult> = raw
         .into_iter()
         .zip(task.tests.iter())
-        .map(|(rc, spec)| TestResult {
+        .map(|(rc, _spec)| TestResult {
             name: rc.name,
             passed: rc.passed,
-            expected: Some(spec.expected.clone()),
             actual: Some(rc.actual.to_string()),
         })
         .collect();
@@ -171,17 +172,82 @@ fn is_infra_error(stderr: &str) -> bool {
 /// Sanitizes a Nix / sandbox error message before showing it to the learner:
 /// strips absolute host paths that could leak the workspace location.
 pub fn sanitize_error(raw: &str) -> String {
-    let cleaned = raw
+    normalize_nix_diagnostic(raw).message
+}
+
+/// A cleaned learner-facing diagnostic and, when Nix supplied it, the source
+/// location in `solution.nix`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NixDiagnostic {
+    pub message: String,
+    pub line: Option<usize>,
+    pub column: Option<usize>,
+}
+
+/// Normalizes noisy Nix output without losing its useful code frame.
+pub fn normalize_nix_diagnostic(raw: &str) -> NixDiagnostic {
+    let without_ansi = strip_ansi(raw);
+    let without_paths = without_ansi
         .replace(std::env::temp_dir().to_string_lossy().as_ref(), "")
-        .replace("/workspace/", "")
-        .trim()
-        .to_string();
-    // Keep the message bounded.
-    if cleaned.len() > 4000 {
-        format!("{}…", &cleaned[..4000])
+        .replace("/workspace/", "");
+
+    // Nix occasionally repeats an identical line in a trace. Only remove
+    // adjacent duplicates so distinct stack frames remain intact.
+    let mut lines = Vec::new();
+    for line in without_paths.lines() {
+        let line = line.trim_end();
+        if lines.last().copied() != Some(line) {
+            lines.push(line);
+        }
+    }
+    let cleaned = lines.join("\n").trim().to_string();
+    let message = if cleaned.chars().count() > 4000 {
+        format!("{}…", cleaned.chars().take(4000).collect::<String>())
     } else {
         cleaned
+    };
+    let (line, column) = extract_solution_location(&message)
+        .map(|(line, column)| (Some(line), column))
+        .unwrap_or((None, None));
+
+    NixDiagnostic {
+        message,
+        line,
+        column,
     }
+}
+
+/// Extracts the first `solution.nix:line[:column]` reference.
+pub fn extract_solution_location(message: &str) -> Option<(usize, Option<usize>)> {
+    let rest = message.split_once("solution.nix:")?.1;
+    let line_len = rest.chars().take_while(|c| c.is_ascii_digit()).count();
+    if line_len == 0 {
+        return None;
+    }
+    let line = rest[..line_len].parse().ok()?;
+    let column = rest[line_len..].strip_prefix(':').and_then(|tail| {
+        let len = tail.chars().take_while(|c| c.is_ascii_digit()).count();
+        (len > 0).then(|| tail[..len].parse().ok()).flatten()
+    });
+    Some((line, column))
+}
+
+fn strip_ansi(raw: &str) -> String {
+    let mut out = String::with_capacity(raw.len());
+    let mut chars = raw.chars().peekable();
+    while let Some(ch) = chars.next() {
+        if ch == '\u{1b}' && chars.peek() == Some(&'[') {
+            chars.next();
+            for code in chars.by_ref() {
+                if ('@'..='~').contains(&code) {
+                    break;
+                }
+            }
+        } else {
+            out.push(ch);
+        }
+    }
+    out
 }
 
 #[cfg(test)]
@@ -196,10 +262,21 @@ mod tests {
             kind: TaskKind::NixEval,
             instructions: String::new(),
             starter: String::new(),
+            hints: Vec::new(),
             timeout_seconds: 5,
             tests: vec![
-                TestCase { name: "a".into(), input: Some("{a=2;b=3;}".into()), expected: "5".into(), check: None },
-                TestCase { name: "b".into(), input: Some("{a=1;b=1;}".into()), expected: "2".into(), check: None },
+                TestCase {
+                    name: "a".into(),
+                    input: Some("{a=2;b=3;}".into()),
+                    expected: "5".into(),
+                    check: None,
+                },
+                TestCase {
+                    name: "b".into(),
+                    input: Some("{a=1;b=1;}".into()),
+                    expected: "2".into(),
+                    check: None,
+                },
             ],
         }
     }
@@ -216,17 +293,23 @@ mod tests {
 
     #[test]
     fn all_passed_yields_passed_status() {
-        let o = out(r#"[{"name":"a","passed":true,"actual":5},{"name":"b","passed":true,"actual":2}]"#, 0);
+        let o = out(
+            r#"[{"name":"a","passed":true,"actual":5},{"name":"b","passed":true,"actual":2}]"#,
+            0,
+        );
         let r = interpret_eval_output(&task(), o);
         assert_eq!(r.status, SubmissionStatus::Passed);
         assert!(r.passed);
         assert_eq!(r.passed_count(), 2);
-        assert_eq!(r.tests[0].expected.as_deref(), Some("5"));
+        assert_eq!(r.tests[0].actual.as_deref(), Some("5"));
     }
 
     #[test]
     fn partial_failure_yields_test_failure() {
-        let o = out(r#"[{"name":"a","passed":true,"actual":5},{"name":"b","passed":false,"actual":3}]"#, 0);
+        let o = out(
+            r#"[{"name":"a","passed":true,"actual":5},{"name":"b","passed":false,"actual":3}]"#,
+            0,
+        );
         let r = interpret_eval_output(&task(), o);
         assert_eq!(r.status, SubmissionStatus::TestFailure);
         assert!(!r.passed);
@@ -235,7 +318,13 @@ mod tests {
 
     #[test]
     fn timeout_is_reported() {
-        let o = SandboxOutput { stdout: String::new(), stderr: String::new(), exit_code: None, timed_out: true, duration_ms: 5000 };
+        let o = SandboxOutput {
+            stdout: String::new(),
+            stderr: String::new(),
+            exit_code: None,
+            timed_out: true,
+            duration_ms: 5000,
+        };
         let r = interpret_eval_output(&task(), o);
         assert_eq!(r.status, SubmissionStatus::Timeout);
     }
@@ -269,5 +358,24 @@ mod tests {
         let s = sanitize_error("error at /workspace/solution.nix:1:1");
         assert!(!s.contains("/workspace/"));
         assert!(s.contains("solution.nix"));
+    }
+
+    #[test]
+    fn diagnostic_strips_ansi_and_extracts_location() {
+        let d = normalize_nix_diagnostic(
+            "\u{1b}[31merror:\u{1b}[0m syntax error at /workspace/solution.nix:3:7\n",
+        );
+        assert_eq!(d.line, Some(3));
+        assert_eq!(d.column, Some(7));
+        assert!(!d.message.contains('\u{1b}'));
+        assert!(!d.message.contains("/workspace/"));
+    }
+
+    #[test]
+    fn diagnostic_truncation_is_unicode_safe() {
+        let raw = "❄".repeat(5000);
+        let d = normalize_nix_diagnostic(&raw);
+        assert_eq!(d.message.chars().count(), 4001);
+        assert!(d.message.ends_with('…'));
     }
 }

@@ -22,6 +22,11 @@ derivation {
 }
 """
 
+hints = [
+  "The builder receives the output path through the `$out` environment variable.",
+  "Make the shell command write the greeting directly to quoted `$out`; the output for this exercise is a file, not a directory.",
+]
+
 # Building a derivation is heavier than evaluating a value; allow more time.
 timeout_seconds = 120
 

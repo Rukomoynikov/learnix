@@ -17,7 +17,8 @@ These three responsibilities live in separate modules (`lessons`, `grading`,
 
 - **Axum** + **Tokio** — web server
 - **Askama** — server-rendered HTML templates
-- **HTMX** — submit + result updates without a SPA
+- **HTMX** — submit + result/history updates without a SPA
+- **CodeMirror 6** — bundled Nix editor with syntax highlighting
 - **SQLx** + **SQLite** — user state only (lessons stay in the repo)
 - **pulldown-cmark** — Markdown lessons
 - **Docker** + pinned `ghcr.io/nixos/nix` image — the Nix runner
@@ -48,7 +49,10 @@ content/
 ├── 02-attribute-sets/
 ├── 03-let-in/
 ├── 04-functions/        ← the flagship "Nix functions" lesson
-└── 05-builtins/
+├── 05-builtins/
+├── 06-derivations/
+├── 07-package-something/
+└── 08-development-environments/
 ```
 
 This gives lessons git history, code review, and CI testability. The database
@@ -62,6 +66,7 @@ title = "Create an add function"
 type = "nix_eval"          # nix_eval | nix_build | nix_command | output
 instructions = "…"
 starter = "{ a, b }:\n# your code here"
+hints = ["Start with the function argument pattern."]
 timeout_seconds = 5
 
 [[tests]]                   # trusted; never sent to the browser
@@ -89,10 +94,17 @@ See `src/sandbox/docker.rs` (the flag set is unit-tested).
 ## Running
 
 ```bash
-# 1. Pull the pinned grader image (only needed for actual grading)
+# 1. Install and bundle the browser editor
+npm ci
+npm run build
+
+# Optional while editing frontend/editor.js
+npm run watch
+
+# 2. Pull the pinned grader image (only needed for actual grading)
 docker pull ghcr.io/nixos/nix:2.35.2
 
-# 2. Run the app
+# 3. Run the app
 cargo run
 # open http://127.0.0.1:3000
 ```
@@ -115,12 +127,21 @@ cargo test
 
 Unit tests cover the lesson loader/validation, the Nix harness builder and
 result parser, the grader status mapping (pass / test-failure / timeout /
-syntax vs eval error / infra error), and the sandbox hardening flags — none of
-which require a running Docker daemon.
+syntax vs eval error / infra error), recent attempt history, diagnostic
+normalization, trusted-result serialization, and sandbox hardening flags — none
+of which require a running Docker daemon.
+
+The frontend bundle is checked independently:
+
+```bash
+npm ci
+npm run build
+```
 
 ## Roadmap
 
 The MVP delivers the complete learning loop
-(**Read → Write Nix → Run in Docker → Verify → Feedback**). Next up:
-`nix_build` / `nix_command` graders, authentication, and editor polish
-(CodeMirror, hints, attempt history).
+(**Read → Write Nix → Run in Docker → Verify → Feedback**) plus the polish
+phase: CodeMirror, progressive hints, reset, recent attempt history, and richer
+Nix diagnostics. Next up: the `nix_command` grader, authentication, and chapter
+9 (flakes).

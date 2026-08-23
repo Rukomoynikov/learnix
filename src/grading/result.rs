@@ -47,6 +47,24 @@ impl SubmissionStatus {
             SubmissionStatus::InternalError => "Internal error",
         }
     }
+
+    /// A short explanation of the status suitable for the result panel.
+    pub fn summary(&self) -> &'static str {
+        match self {
+            SubmissionStatus::Queued => "Your submission is waiting to run.",
+            SubmissionStatus::Running => "Your submission is being checked.",
+            SubmissionStatus::Passed => "Your solution passed every check.",
+            SubmissionStatus::CompileError => "Nix could not parse your solution.",
+            SubmissionStatus::EvaluationError => "Nix could not evaluate your solution.",
+            SubmissionStatus::TestFailure => {
+                "Your solution ran, but one or more checks did not pass."
+            }
+            SubmissionStatus::Timeout => "Your solution took too long to finish.",
+            SubmissionStatus::InternalError => {
+                "The grading service could not complete this submission."
+            }
+        }
+    }
 }
 
 /// Outcome of a single trusted test case.
@@ -54,12 +72,53 @@ impl SubmissionStatus {
 pub struct TestResult {
     pub name: String,
     pub passed: bool,
-    /// Expected value (Nix expression) — safe to show, it is not the grader logic.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub expected: Option<String>,
     /// Actual value produced by the submission, as JSON, when available.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub actual: Option<String>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn result_json_never_serializes_expected_values() {
+        let result = GradeResult {
+            status: SubmissionStatus::TestFailure,
+            passed: false,
+            tests: vec![TestResult {
+                name: "hidden case".into(),
+                passed: false,
+                actual: Some("41".into()),
+            }],
+            duration_ms: 12,
+            message: None,
+        };
+
+        let json = serde_json::to_string(&result).unwrap();
+        assert!(!json.contains("expected"));
+        assert!(json.contains("actual"));
+    }
+
+    #[test]
+    fn legacy_result_json_ignores_expected_values() {
+        let json = r#"{
+            "status":"test_failure",
+            "passed":false,
+            "tests":[{
+                "name":"hidden case",
+                "passed":false,
+                "expected":"42",
+                "actual":"41"
+            }],
+            "duration_ms":12
+        }"#;
+
+        let result: GradeResult = serde_json::from_str(json).unwrap();
+        let serialized = serde_json::to_string(&result).unwrap();
+        assert!(!serialized.contains("expected"));
+        assert_eq!(result.tests[0].actual.as_deref(), Some("41"));
+    }
 }
 
 /// The full, structured grading result. This is what gets persisted as

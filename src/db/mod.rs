@@ -94,7 +94,11 @@ impl Db {
         .await?;
 
         // Upsert progress: bump attempt count and mark completed when passed.
-        let now_completed = if result.passed { "completed" } else { "unlocked" };
+        let now_completed = if result.passed {
+            "completed"
+        } else {
+            "unlocked"
+        };
         sqlx::query(
             "INSERT INTO lesson_progress (user_id, lesson_id, status, attempt_count, completed_at) \
              VALUES (?, ?, ?, 1, CASE WHEN ? = 'completed' THEN datetime('now') ELSE NULL END) \
@@ -115,32 +119,102 @@ impl Db {
         Ok(id)
     }
 
-    /// The most recent submission for a lesson, if any.
-    pub async fn latest_submission(
+    /// Recent submissions for a lesson, newest first. The limit is bounded so
+    /// a future caller cannot accidentally render an unbounded history.
+    pub async fn recent_submissions(
         &self,
         user_id: &str,
         lesson_id: &str,
-    ) -> Result<Option<SubmissionRecord>> {
-        let row = sqlx::query_as(
+        limit: usize,
+    ) -> Result<Vec<SubmissionRecord>> {
+        let rows = sqlx::query_as(
             "SELECT * FROM submissions WHERE user_id = ? AND lesson_id = ? \
-             ORDER BY created_at DESC LIMIT 1",
+             ORDER BY created_at DESC, rowid DESC LIMIT ?",
         )
         .bind(user_id)
         .bind(lesson_id)
-        .fetch_optional(&self.pool)
+        .bind(limit.clamp(1, 100) as i64)
+        .fetch_all(&self.pool)
         .await?;
-        Ok(row)
+        Ok(rows)
     }
 
     /// Whether a specific lesson has been completed by the user.
     #[allow(dead_code)]
     pub async fn is_completed(&self, user_id: &str, lesson_id: &str) -> Result<bool> {
-        let row: Option<(String,)> =
-            sqlx::query_as("SELECT status FROM lesson_progress WHERE user_id = ? AND lesson_id = ?")
-                .bind(user_id)
-                .bind(lesson_id)
-                .fetch_optional(&self.pool)
-                .await?;
+        let row: Option<(String,)> = sqlx::query_as(
+            "SELECT status FROM lesson_progress WHERE user_id = ? AND lesson_id = ?",
+        )
+        .bind(user_id)
+        .bind(lesson_id)
+        .fetch_optional(&self.pool)
+        .await?;
         Ok(matches!(row, Some((s,)) if s == "completed"))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::grading::{GradeResult, SubmissionStatus};
+
+    fn failed_result(duration_ms: u64) -> GradeResult {
+        GradeResult {
+            status: SubmissionStatus::TestFailure,
+            passed: false,
+            tests: Vec::new(),
+            duration_ms,
+            message: None,
+        }
+    }
+
+    #[sqlx::test(migrations = "./migrations")]
+    async fn recent_submissions_are_scoped_ordered_and_limited(pool: SqlitePool) {
+        let db = Db { pool };
+        sqlx::query("INSERT INTO users (id, email) VALUES (?, ?), (?, ?)")
+            .bind("user-a")
+            .bind("a@example.com")
+            .bind("user-b")
+            .bind("b@example.com")
+            .execute(&db.pool)
+            .await
+            .unwrap();
+
+        for i in 0..12 {
+            db.record_submission(
+                "user-a",
+                "01-expressions",
+                &format!("source-{i}"),
+                &failed_result(i),
+            )
+            .await
+            .unwrap();
+        }
+        db.record_submission(
+            "user-a",
+            "02-attribute-sets",
+            "other-lesson",
+            &failed_result(100),
+        )
+        .await
+        .unwrap();
+        db.record_submission(
+            "user-b",
+            "01-expressions",
+            "other-user",
+            &failed_result(101),
+        )
+        .await
+        .unwrap();
+
+        let rows = db
+            .recent_submissions("user-a", "01-expressions", 10)
+            .await
+            .unwrap();
+        assert_eq!(rows.len(), 10);
+        assert_eq!(rows[0].source, "source-11");
+        assert_eq!(rows[9].source, "source-2");
+        assert!(rows.iter().all(|row| row.user_id == "user-a"));
+        assert!(rows.iter().all(|row| row.lesson_id == "01-expressions"));
     }
 }

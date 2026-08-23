@@ -11,6 +11,11 @@ starter = """
 # Return 42 without writing the literal 42
 """
 
+hints = [
+  "Think about two smaller integers whose arithmetic result is 42.",
+  "Multiplication is a good fit: write one expression in the form `a * b`.",
+]
+
 timeout_seconds = 5
 
 [[tests]]

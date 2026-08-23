@@ -18,6 +18,11 @@ starter = """
 }
 """
 
+hints = [
+  "Start with `{ ... }`; every attribute assignment ends with a semicolon.",
+  "Add exactly the three named attributes. `languages` is a one-item list, written with square brackets.",
+]
+
 timeout_seconds = 5
 
 [[tests]]

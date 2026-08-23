@@ -5,3 +5,6 @@
 /learnnix.db
 /learnnix.db-*
 /data
+/node_modules
+/static/editor.js
+/static/editor.js.map

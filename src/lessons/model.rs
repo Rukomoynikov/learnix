@@ -62,6 +62,10 @@ pub struct TaskSpec {
     pub instructions: String,
     #[serde(default)]
     pub starter: String,
+    /// Progressive, learner-facing Markdown hints. These are intentionally
+    /// separate from trusted tests and may safely be rendered in the browser.
+    #[serde(default)]
+    pub hints: Vec<String>,
     #[serde(default = "default_timeout")]
     pub timeout_seconds: u64,
     #[serde(default)]

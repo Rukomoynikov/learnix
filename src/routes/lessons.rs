@@ -7,7 +7,9 @@ use crate::db::DEFAULT_USER_ID;
 use crate::grading::GradeResult;
 use crate::lessons::loader::render_markdown;
 use crate::lessons::LessonAsset;
-use crate::routes::{build_sidebar, is_unlocked, render_result, SidebarItem};
+use crate::routes::{
+    build_sidebar, is_unlocked, render_attempt_history, render_result, SidebarItem, HISTORY_LIMIT,
+};
 
 #[derive(Template)]
 #[template(path = "lesson.html")]
@@ -17,12 +19,15 @@ struct LessonTemplate {
     title: String,
     body_html: String,
     instructions_html: String,
+    hints_html: Vec<String>,
     assets: Vec<LessonAsset>,
     starter: String,
+    original_starter: String,
     unlocked: bool,
     tests_count: usize,
     /// Pre-rendered result fragment for the learner's latest submission.
     result_html: Option<String>,
+    attempt_history_html: String,
 }
 
 /// Renders a single lesson page.
@@ -40,18 +45,29 @@ pub async fn show(State(state): State<AppState>, Path(slug): Path<String>) -> Re
     let unlocked = is_unlocked(&state.curriculum, &progress, &slug);
     let items = build_sidebar(&state.curriculum, &progress, Some(&slug));
 
-    // If the learner has a previous submission, restore its source and result.
-    let (starter, result_html) = match state.db.latest_submission(DEFAULT_USER_ID, &slug).await {
-        Ok(Some(sub)) => {
+    // One bounded query provides both the latest submission and inline history.
+    let history = match state
+        .db
+        .recent_submissions(DEFAULT_USER_ID, &slug, HISTORY_LIMIT)
+        .await
+    {
+        Ok(history) => history,
+        Err(e) => return super::internal_error(e),
+    };
+    let (starter, result_html) = match history.first() {
+        Some(sub) => {
             let html = sub
                 .result_json
                 .as_deref()
                 .and_then(|j| serde_json::from_str::<GradeResult>(j).ok())
                 .and_then(|r| render_result(r).ok());
-            (sub.source, html)
+            (sub.source.clone(), html)
         }
-        Ok(None) => (lesson.task.starter.clone(), None),
-        Err(e) => return super::internal_error(e),
+        None => (lesson.task.starter.clone(), None),
+    };
+    let attempt_history_html = match render_attempt_history(&history, false) {
+        Ok(html) => html,
+        Err(e) => return super::internal_error(anyhow::anyhow!(e)),
     };
 
     let tpl = LessonTemplate {
@@ -60,11 +76,19 @@ pub async fn show(State(state): State<AppState>, Path(slug): Path<String>) -> Re
         title: lesson.title().to_string(),
         body_html: lesson.body_html.clone(),
         instructions_html: render_markdown(&lesson.task.instructions),
+        hints_html: lesson
+            .task
+            .hints
+            .iter()
+            .map(|hint| render_markdown(hint))
+            .collect(),
         assets: lesson.assets.clone(),
         starter,
+        original_starter: lesson.task.starter.clone(),
         unlocked,
         tests_count: lesson.task.tests.len(),
         result_html,
+        attempt_history_html,
     };
 
     match tpl.render() {
