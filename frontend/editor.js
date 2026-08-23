@@ -26,16 +26,24 @@ const learnNixTheme = EditorView.theme(
   { dark: true },
 );
 
-const editor = initializeEditor();
-initializePageActions(editor);
+const editors = initializeEditors();
+initializePageActions(editors);
 localizeTimes(document);
 
-function initializeEditor() {
-  const textarea = document.querySelector("#source");
-  const host = document.querySelector("#editor-host");
-  const form = textarea?.closest("form");
-  if (!(textarea instanceof HTMLTextAreaElement) || !host || !form) return null;
+function initializeEditors() {
+  const editors = new Map();
+  document.querySelectorAll("[data-editor-form]").forEach((form) => {
+    if (!(form instanceof HTMLFormElement)) return;
+    const id = form.dataset.editorId;
+    const textarea = form.querySelector("[data-editor-source]");
+    const host = form.querySelector("[data-editor-host]");
+    if (!id || !(textarea instanceof HTMLTextAreaElement) || !host) return;
+    editors.set(id, initializeEditor(form, textarea, host));
+  });
+  return editors;
+}
 
+function initializeEditor(form, textarea, host) {
   let persistedSource = textarea.value;
   const view = new EditorView({
     doc: textarea.value,
@@ -78,9 +86,13 @@ function initializeEditor() {
 
   return {
     reset() {
-      const starter = document.querySelector("#starter-source");
+      const starter = form.querySelector("[data-editor-starter]");
       if (!(starter instanceof HTMLTextAreaElement)) return;
-      if (canReplace(starter.value, "Reset to the starter solution?")) {
+      const question =
+        form.dataset.editorId === "challenge"
+          ? "Reset to the starter solution?"
+          : "Reset to the original example?";
+      if (canReplace(starter.value, question)) {
         replaceSource(starter.value);
       }
     },
@@ -102,14 +114,15 @@ function initializeEditor() {
   };
 }
 
-function initializePageActions(editorController) {
+function initializePageActions(editors) {
   document.addEventListener("click", (event) => {
     const target = event.target;
     if (!(target instanceof Element)) return;
 
     const reset = target.closest("[data-reset-editor]");
     if (reset) {
-      editorController?.reset();
+      const editorId = reset.dataset.editorTarget || reset.closest("form")?.dataset.editorId;
+      editors.get(editorId)?.reset();
       return;
     }
 
@@ -117,7 +130,7 @@ function initializePageActions(editorController) {
     if (restore) {
       const attempt = restore.closest(".attempt");
       const source = attempt?.querySelector(".attempt-source");
-      if (source instanceof HTMLTextAreaElement) editorController?.restore(source.value);
+      if (source instanceof HTMLTextAreaElement) editors.get("challenge")?.restore(source.value);
       return;
     }
 
@@ -125,7 +138,8 @@ function initializePageActions(editorController) {
     if (location) {
       const line = Number.parseInt(location.dataset.editorLine || "1", 10);
       const column = Number.parseInt(location.dataset.editorColumn || "1", 10);
-      editorController?.jumpTo(line, column);
+      const editorId = location.dataset.editorTarget || "challenge";
+      editors.get(editorId)?.jumpTo(line, column);
       return;
     }
 

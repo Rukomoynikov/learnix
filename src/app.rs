@@ -23,6 +23,10 @@ pub fn build_router(state: AppState) -> Router {
     Router::new()
         .route("/", get(routes::home::index))
         .route("/lessons/:slug", get(routes::lessons::show))
+        .route(
+            "/lessons/:slug/examples/:example_id/run",
+            post(routes::examples::run),
+        )
         .route("/lessons/:slug/submit", post(routes::submissions::submit))
         .nest_service("/static", ServeDir::new("static"))
         .layer(TraceLayer::new_for_http())

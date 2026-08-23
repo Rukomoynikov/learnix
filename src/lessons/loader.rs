@@ -1,9 +1,9 @@
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 
 use anyhow::{bail, Context, Result};
 use pulldown_cmark::{html, Options, Parser};
 
-use super::model::{Lesson, LessonAsset, TaskSpec};
+use super::model::{ExampleKind, ExampleResultMode, Lesson, LessonAsset, TaskSpec};
 
 /// Loads and validates the whole curriculum from a content directory.
 ///
@@ -150,6 +150,7 @@ fn validate(lessons: &[Lesson]) -> Result<()> {
         if l.task.title.trim().is_empty() {
             bail!("lesson '{}' has an empty title", l.slug);
         }
+        validate_examples(l)?;
         for j in (i + 1)..lessons.len() {
             if lessons[i].task.id == lessons[j].task.id {
                 bail!(
@@ -170,6 +171,96 @@ fn validate(lessons: &[Lesson]) -> Result<()> {
         }
     }
     Ok(())
+}
+
+fn validate_examples(lesson: &Lesson) -> Result<()> {
+    for (index, example) in lesson.task.examples.iter().enumerate() {
+        if example.id.trim().is_empty() {
+            bail!("lesson '{}' has an example with an empty id", lesson.slug);
+        }
+        if !example
+            .id
+            .chars()
+            .all(|ch| ch.is_ascii_alphanumeric() || ch == '-' || ch == '_')
+        {
+            bail!(
+                "example id '{}' in lesson '{}' must contain only letters, numbers, '-' or '_'",
+                example.id,
+                lesson.slug
+            );
+        }
+        if example.title.trim().is_empty() {
+            bail!(
+                "example '{}' in lesson '{}' has an empty title",
+                example.id,
+                lesson.slug
+            );
+        }
+        if example.source.trim().is_empty() {
+            bail!(
+                "example '{}' in lesson '{}' has empty source",
+                example.id,
+                lesson.slug
+            );
+        }
+        if example.timeout_seconds == Some(0) {
+            bail!(
+                "example '{}' in lesson '{}' has a zero timeout",
+                example.id,
+                lesson.slug
+            );
+        }
+        if lesson.task.examples[..index]
+            .iter()
+            .any(|other| other.id == example.id)
+        {
+            bail!(
+                "duplicate example id '{}' in lesson '{}'",
+                example.id,
+                lesson.slug
+            );
+        }
+
+        match (example.kind, example.result) {
+            (ExampleKind::NixEval, ExampleResultMode::Value) => {
+                if !example.result_path.is_empty() {
+                    bail!(
+                        "evaluation example '{}' in lesson '{}' cannot have a result_path",
+                        example.id,
+                        lesson.slug
+                    );
+                }
+            }
+            (ExampleKind::NixBuild, ExampleResultMode::File | ExampleResultMode::Run) => {
+                if !is_safe_example_path(&example.result_path) {
+                    bail!(
+                        "build example '{}' in lesson '{}' has an unsafe result_path",
+                        example.id,
+                        lesson.slug
+                    );
+                }
+            }
+            _ => {
+                bail!(
+                    "example '{}' in lesson '{}' has an incompatible type and result mode",
+                    example.id,
+                    lesson.slug
+                );
+            }
+        }
+    }
+    Ok(())
+}
+
+fn is_safe_example_path(raw: &str) -> bool {
+    if raw.is_empty() {
+        return false;
+    }
+    let path = Path::new(raw);
+    !path.is_absolute()
+        && path
+            .components()
+            .all(|part| matches!(part, Component::Normal(_) | Component::CurDir))
 }
 
 #[cfg(test)]
@@ -277,5 +368,113 @@ expected = "42"
         let cur = Curriculum::load(tmp.path()).unwrap();
         assert_eq!(cur.lessons[0].task.hints.len(), 2);
         assert!(cur.lessons[0].task.hints[0].contains("**binding**"));
+    }
+
+    fn write_example_lesson(task_extra: &str) -> tempfile::TempDir {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path().join("01-examples");
+        std::fs::create_dir(&dir).unwrap();
+        std::fs::write(dir.join("lesson.md"), "# Examples\n").unwrap();
+        std::fs::write(
+            dir.join("task.toml"),
+            format!(
+                r#"
+id = "examples-01"
+title = "Examples"
+instructions = "do it"
+starter = "42"
+{task_extra}
+[[tests]]
+name = "value"
+expected = "42"
+"#
+            ),
+        )
+        .unwrap();
+        tmp
+    }
+
+    #[test]
+    fn loads_examples_with_kind_specific_timeout_defaults() {
+        let tmp = write_example_lesson(
+            r#"
+[[examples]]
+id = "value"
+title = "Evaluate"
+type = "nix_eval"
+source = "1 + 2"
+
+[[examples]]
+id = "build"
+title = "Build"
+type = "nix_build"
+source = "derivation {}"
+result = "file"
+result_path = "."
+"#,
+        );
+        let curriculum = Curriculum::load(tmp.path()).unwrap();
+        let examples = &curriculum.lessons[0].task.examples;
+        assert_eq!(examples.len(), 2);
+        assert_eq!(examples[0].kind, ExampleKind::NixEval);
+        assert_eq!(examples[0].timeout_seconds(), 5);
+        assert_eq!(examples[1].timeout_seconds(), 120);
+    }
+
+    #[test]
+    fn rejects_duplicate_example_ids() {
+        let tmp = write_example_lesson(
+            r#"
+[[examples]]
+id = "same"
+title = "One"
+type = "nix_eval"
+source = "1"
+
+[[examples]]
+id = "same"
+title = "Two"
+type = "nix_eval"
+source = "2"
+"#,
+        );
+        let error = Curriculum::load(tmp.path()).unwrap_err().to_string();
+        assert!(error.contains("duplicate example id 'same'"));
+    }
+
+    #[test]
+    fn rejects_incompatible_result_modes_and_unsafe_paths() {
+        let invalid_specs = [
+            (
+                r#"
+[[examples]]
+id = "eval-file"
+title = "Bad mode"
+type = "nix_eval"
+source = "1"
+result = "file"
+result_path = "."
+"#,
+                "incompatible type and result mode",
+            ),
+            (
+                r#"
+[[examples]]
+id = "traversal"
+title = "Bad path"
+type = "nix_build"
+source = "derivation {}"
+result = "run"
+result_path = "../bin/tool"
+"#,
+                "unsafe result_path",
+            ),
+        ];
+
+        for (spec, expected) in invalid_specs {
+            let tmp = write_example_lesson(spec);
+            let error = Curriculum::load(tmp.path()).unwrap_err().to_string();
+            assert!(error.contains(expected), "unexpected error: {error}");
+        }
     }
 }

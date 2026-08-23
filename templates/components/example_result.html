@@ -1,0 +1,24 @@
+<div class="example-result status-{{ result.status.as_str() }}"
+     id="example-result-{{ example_id }}" role="status" aria-live="polite">
+    <div class="example-result-header">
+        <span class="example-result-status">{{ result.status.label() }}</span>
+        <span class="example-result-duration">{{ result.duration_ms }} ms</span>
+    </div>
+
+    {% if let Some(output) = result.output %}
+    <pre class="example-output"><code>{{ output }}</code></pre>
+    {% endif %}
+
+    {% if let Some(message) = result.message %}
+    <div class="example-diagnostic">
+        {% if let Some(line) = result.diagnostic_line %}
+        <button type="button" class="diagnostic-location"
+                data-editor-target="{{ editor_id }}" data-editor-line="{{ line }}"
+                {% if let Some(column) = result.diagnostic_column %}data-editor-column="{{ column }}"{% endif %}>
+            Jump to example.nix:{{ line }}{% if let Some(column) = result.diagnostic_column %}:{{ column }}{% endif %}
+        </button>
+        {% endif %}
+        <pre class="result-message">{{ message }}</pre>
+    </div>
+    {% endif %}
+</div>

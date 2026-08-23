@@ -1,3 +1,4 @@
+pub mod examples;
 pub mod home;
 pub mod lessons;
 pub mod submissions;

@@ -30,6 +30,22 @@ hints = [
 # Building a derivation is heavier than evaluating a value; allow more time.
 timeout_seconds = 120
 
+[[examples]]
+id = "build-a-file"
+title = "Build a derivation"
+description = "Run this derivation to create a real Nix store output and inspect the file it builds."
+type = "nix_build"
+source = """
+derivation {
+  name = "example-message";
+  system = builtins.currentSystem;
+  builder = "/bin/sh";
+  args = [ "-c" "echo 'Built by Nix' > $out" ];
+}
+"""
+result = "file"
+result_path = "."
+
 [[tests]]
 name = "evaluates to a derivation"
 check = "is_derivation"

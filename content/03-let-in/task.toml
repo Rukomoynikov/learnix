@@ -21,6 +21,20 @@ hints = [
 
 timeout_seconds = 5
 
+[[examples]]
+id = "interpolation"
+title = "Build a greeting"
+description = "Change either binding and watch string interpolation produce a new value."
+type = "nix_eval"
+source = """
+let
+  greeting = "Hello";
+  who = "Nix";
+in
+"${greeting}, ${who}!"
+"""
+result = "value"
+
 [[tests]]
 name = "produces the greeting"
 expected = '"Hello, Nix!"'

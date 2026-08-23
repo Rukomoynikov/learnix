@@ -20,6 +20,7 @@ use super::{Sandbox, SandboxOutput, SandboxRequest};
 /// - `--memory` / `--cpus` / `--pids-limit`  bound resource usage
 /// - a small writable tmpfs at `/tmp`; the workspace is mounted read-only
 /// - never `--privileged`, never the Docker socket
+///
 /// A hard wall-clock timeout is additionally enforced by Rust.
 #[derive(Debug, Clone)]
 pub struct DockerSandbox {
@@ -39,7 +40,12 @@ impl DockerSandbox {
 
     /// Builds the `docker run` argument vector for a request. Extracted so the
     /// hardening flags can be unit-tested without a running Docker daemon.
-    pub fn docker_args(&self, req: &SandboxRequest, host_workspace: &str, name: &str) -> Vec<String> {
+    pub fn docker_args(
+        &self,
+        req: &SandboxRequest,
+        host_workspace: &str,
+        name: &str,
+    ) -> Vec<String> {
         let l = &req.limits;
         let mut args: Vec<String> = vec![
             "run".into(),

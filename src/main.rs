@@ -1,5 +1,6 @@
 mod app;
 mod db;
+mod examples;
 mod grading;
 mod lessons;
 mod routes;
@@ -22,7 +23,10 @@ const DEFAULT_NIX_IMAGE: &str = "ghcr.io/nixos/nix:2.35.2";
 #[tokio::main]
 async fn main() -> Result<()> {
     tracing_subscriber::registry()
-        .with(EnvFilter::try_from_default_env().unwrap_or_else(|_| "learnnix=info,tower_http=info".into()))
+        .with(
+            EnvFilter::try_from_default_env()
+                .unwrap_or_else(|_| "learnnix=info,tower_http=info".into()),
+        )
         .with(fmt::layer())
         .init();
 

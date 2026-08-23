@@ -154,14 +154,14 @@ pub fn interpret_eval_output(task: &TaskSpec, output: SandboxOutput) -> GradeRes
     }
 }
 
-fn is_syntax_error(stderr: &str) -> bool {
+pub(crate) fn is_syntax_error(stderr: &str) -> bool {
     let s = stderr.to_lowercase();
     s.contains("syntax error") || s.contains("unexpected") || s.contains("parse error")
 }
 
 /// Detects failures coming from the runner/Docker layer rather than from the
 /// learner's Nix code.
-fn is_infra_error(stderr: &str) -> bool {
+pub(crate) fn is_infra_error(stderr: &str) -> bool {
     let s = stderr.to_lowercase();
     s.contains("cannot connect to the docker daemon")
         || s.contains("docker daemon")
@@ -219,7 +219,13 @@ pub fn normalize_nix_diagnostic(raw: &str) -> NixDiagnostic {
 
 /// Extracts the first `solution.nix:line[:column]` reference.
 pub fn extract_solution_location(message: &str) -> Option<(usize, Option<usize>)> {
-    let rest = message.split_once("solution.nix:")?.1;
+    extract_source_location(message, "solution.nix")
+}
+
+/// Extracts the first `filename:line[:column]` reference from a Nix diagnostic.
+pub fn extract_source_location(message: &str, filename: &str) -> Option<(usize, Option<usize>)> {
+    let marker = format!("{filename}:");
+    let rest = message.split_once(&marker)?.1;
     let line_len = rest.chars().take_while(|c| c.is_ascii_digit()).count();
     if line_len == 0 {
         return None;
@@ -263,6 +269,7 @@ mod tests {
             instructions: String::new(),
             starter: String::new(),
             hints: Vec::new(),
+            examples: Vec::new(),
             timeout_seconds: 5,
             tests: vec![
                 TestCase {

@@ -18,6 +18,14 @@ hints = [
 
 timeout_seconds = 5
 
+[[examples]]
+id = "arithmetic"
+title = "Experiment with arithmetic"
+description = "Change the numbers or operator, then run the expression to see its value."
+type = "nix_eval"
+source = "6 * 7"
+result = "value"
+
 [[tests]]
 name = "evaluates to 42"
 expected = "42"

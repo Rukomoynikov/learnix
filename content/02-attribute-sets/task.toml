@@ -25,6 +25,22 @@ hints = [
 
 timeout_seconds = 5
 
+[[examples]]
+id = "collections"
+title = "Read values from a collection"
+description = "Edit the list or selected attribute and inspect the resulting value."
+type = "nix_eval"
+source = """
+let
+  project = {
+    name = "learn-nix";
+    topics = [ "lists" "attribute sets" ];
+  };
+in
+project.topics
+"""
+result = "value"
+
 [[tests]]
 name = "matches the expected attribute set"
 expected = '{ name = "nix"; version = "2.24"; languages = [ "nix" ]; }'

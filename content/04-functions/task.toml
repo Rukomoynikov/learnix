@@ -29,6 +29,18 @@ hints = [
 
 timeout_seconds = 5
 
+[[examples]]
+id = "function-application"
+title = "Apply a function"
+description = "Edit the function body or argument set and run the complete expression."
+type = "nix_eval"
+source = """
+(
+  { a, b }: a + b
+) { a = 10; b = 5; }
+"""
+result = "value"
+
 [[tests]]
 name = "adds two positive numbers"
 input = "{ a = 2; b = 3; }"

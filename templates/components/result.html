@@ -13,6 +13,7 @@
     <div class="result-diagnostic">
         {% if let Some(line) = diagnostic_line %}
         <button type="button" class="diagnostic-location" data-editor-line="{{ line }}"
+                data-editor-target="challenge"
                 {% if let Some(column) = diagnostic_column %}data-editor-column="{{ column }}"{% endif %}>
             Jump to solution.nix:{{ line }}{% if let Some(column) = diagnostic_column %}:{{ column }}{% endif %}
         </button>

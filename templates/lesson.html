@@ -6,6 +6,49 @@
         {{ body_html|safe }}
     </div>
 
+    {% if unlocked %}
+    {% if !examples.is_empty() %}
+    <section class="examples" aria-labelledby="examples-heading">
+        <div class="examples-heading">
+            <div>
+                <p class="section-eyebrow">Explore</p>
+                <h2 id="examples-heading">Try it</h2>
+            </div>
+            <p>Edit an example and run it in the isolated Nix sandbox.</p>
+        </div>
+
+        {% for example in examples %}
+        <article class="example-card">
+            <div class="example-card-heading">
+                <h3>{{ example.title }}</h3>
+                {% if !example.description.is_empty() %}<p>{{ example.description }}</p>{% endif %}
+            </div>
+            <form class="example-form" data-editor-form data-editor-id="example-{{ example.id }}"
+                  hx-post="/lessons/{{ slug }}/examples/{{ example.id }}/run"
+                  hx-target="#example-result-{{ example.id }}"
+                  hx-swap="outerHTML"
+                  hx-indicator="#example-spinner-{{ example.id }}">
+                <label class="editor-label" for="example-source-{{ example.id }}">example.nix</label>
+                <div class="editor-host example-editor-host" data-editor-host></div>
+                <textarea id="example-source-{{ example.id }}" name="source" class="editor"
+                          data-editor-source spellcheck="false" rows="8">{{ example.source }}</textarea>
+                <textarea hidden disabled data-editor-starter>{{ example.source }}</textarea>
+                <div class="submit-row example-actions">
+                    <button type="submit" class="btn-run">Run example</button>
+                    <button type="button" class="btn-secondary" data-reset-editor
+                            data-editor-target="example-{{ example.id }}">Reset</button>
+                    <span id="example-spinner-{{ example.id }}"
+                          class="spinner htmx-indicator">running…</span>
+                </div>
+            </form>
+            <div class="example-result" id="example-result-{{ example.id }}"
+                 role="status" aria-live="polite"></div>
+        </article>
+        {% endfor %}
+    </section>
+    {% endif %}
+    {% endif %}
+
     <section class="challenge">
         <h2>Challenge</h2>
         <div class="challenge-instructions">
@@ -42,19 +85,20 @@
         {% endif %}
 
         {% if unlocked %}
-        <form class="submit-form"
+        <form class="submit-form" data-editor-form data-editor-id="challenge"
               hx-post="/lessons/{{ slug }}/submit"
               hx-target="#result"
               hx-swap="outerHTML"
               hx-indicator="#spinner">
             <label class="editor-label" for="source">solution.nix</label>
-            <div id="editor-host" class="editor-host"></div>
+            <div id="editor-host" class="editor-host" data-editor-host></div>
             <textarea id="source" name="source" class="editor" spellcheck="false"
-                      rows="12">{{ starter }}</textarea>
-            <textarea id="starter-source" hidden disabled>{{ original_starter }}</textarea>
+                      data-editor-source rows="12">{{ starter }}</textarea>
+            <textarea id="starter-source" hidden disabled data-editor-starter>{{ original_starter }}</textarea>
             <div class="submit-row">
                 <button type="submit" class="btn-run">Run / Submit</button>
-                <button type="button" class="btn-secondary" data-reset-editor>Reset solution</button>
+                <button type="button" class="btn-secondary" data-reset-editor
+                        data-editor-target="challenge">Reset solution</button>
                 <span id="spinner" class="spinner htmx-indicator">running…</span>
                 <span class="tests-hint">{{ tests_count }} hidden test{% if tests_count != 1 %}s{% endif %}</span>
             </div>

@@ -1,14 +1,62 @@
 use serde::{Deserialize, Serialize};
 
+/// The execution mode for a learner-facing, editable lesson example.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ExampleKind {
+    NixEval,
+    NixBuild,
+}
+
+/// What a successful example run should display to the learner.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ExampleResultMode {
+    #[default]
+    Value,
+    File,
+    Run,
+}
+
+/// An editable example shown between the lesson explanation and challenge.
+///
+/// Unlike a test case, an example has no expected value and never contributes
+/// to progress. Its source is intentionally sent to the browser.
+#[derive(Debug, Clone, Deserialize)]
+pub struct ExampleSpec {
+    pub id: String,
+    pub title: String,
+    #[serde(default)]
+    pub description: String,
+    #[serde(rename = "type")]
+    pub kind: ExampleKind,
+    pub source: String,
+    #[serde(default)]
+    pub result: ExampleResultMode,
+    #[serde(default)]
+    pub result_path: String,
+    pub timeout_seconds: Option<u64>,
+}
+
+impl ExampleSpec {
+    pub fn timeout_seconds(&self) -> u64 {
+        self.timeout_seconds.unwrap_or(match self.kind {
+            ExampleKind::NixEval => 5,
+            ExampleKind::NixBuild => 120,
+        })
+    }
+}
+
 /// The kind of grader used for a challenge.
 ///
 /// This determines *how* a submission is tested. It intentionally lives next to
 /// the lesson definition (the "what constitutes success") and is independent of
 /// the sandbox (the "where untrusted code runs").
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum TaskKind {
     /// Evaluate a Nix expression / function and compare the resulting value.
+    #[default]
     NixEval,
     /// Build a derivation and inspect the build result.
     NixBuild,
@@ -16,12 +64,6 @@ pub enum TaskKind {
     NixCommand,
     /// Non-Nix conceptual exercise that is still automatically verifiable.
     Output,
-}
-
-impl Default for TaskKind {
-    fn default() -> Self {
-        TaskKind::NixEval
-    }
 }
 
 /// A single trusted grading case.
@@ -66,6 +108,9 @@ pub struct TaskSpec {
     /// separate from trusted tests and may safely be rendered in the browser.
     #[serde(default)]
     pub hints: Vec<String>,
+    /// Editable, learner-facing examples. These are demonstrations, not tests.
+    #[serde(default)]
+    pub examples: Vec<ExampleSpec>,
     #[serde(default = "default_timeout")]
     pub timeout_seconds: u64,
     #[serde(default)]

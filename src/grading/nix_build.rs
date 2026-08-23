@@ -233,6 +233,7 @@ mod tests {
             instructions: String::new(),
             starter: String::new(),
             hints: Vec::new(),
+            examples: Vec::new(),
             timeout_seconds: 60,
             tests: vec![
                 TestCase {

@@ -31,6 +31,23 @@ hints = [
 
 timeout_seconds = 120
 
+[[examples]]
+id = "build-and-run-package"
+title = "Build and run the greeting package"
+description = "The example packages the included script, then runs the executable from its store output."
+type = "nix_build"
+source = """
+derivation {
+  name = "greet-example";
+  system = builtins.currentSystem;
+  builder = "/bin/sh";
+  src = ./src;
+  args = [ "-c" "mkdir -p $out/bin; cp $src/greet.sh $out/bin/greet; chmod +x $out/bin/greet" ];
+}
+"""
+result = "run"
+result_path = "bin/greet"
+
 [[tests]]
 name = "evaluates to a derivation"
 check = "is_derivation"

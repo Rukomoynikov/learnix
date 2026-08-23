@@ -23,6 +23,19 @@ hints = [
 
 timeout_seconds = 5
 
+[[examples]]
+id = "map-and-fold"
+title = "Transform, then reduce"
+description = "Change the input list or mapping function and see the folded result."
+type = "nix_eval"
+source = """
+let
+  doubled = builtins.map (x: x * 2) [ 1 2 3 ];
+in
+builtins.foldl' (acc: x: acc + x) 0 doubled
+"""
+result = "value"
+
 [[tests]]
 name = "sums doubled values"
 input = "[ 1 2 3 ]"

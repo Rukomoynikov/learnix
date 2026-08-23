@@ -74,6 +74,40 @@ a:hover { text-decoration: underline; }
 code { background: var(--panel-2); padding: 0.1rem 0.35rem; border-radius: 4px; }
 pre code { background: none; padding: 0; }
 
+.examples { margin-top: 2rem; }
+.examples-heading {
+    display: flex; align-items: end; justify-content: space-between; gap: 1.5rem;
+    margin-bottom: 0.8rem;
+}
+.examples-heading h2 { margin: 0; }
+.examples-heading > p { max-width: 28rem; margin: 0; color: var(--muted); font-size: 0.9rem; }
+.section-eyebrow {
+    margin: 0 0 0.15rem; color: var(--accent); font-size: 0.75rem; font-weight: 700;
+    letter-spacing: 0.08em; text-transform: uppercase;
+}
+.example-card {
+    padding: 1.1rem 1.2rem; background: var(--panel); border: 1px solid var(--border);
+    border-radius: 10px;
+}
+.example-card + .example-card { margin-top: 0.9rem; }
+.example-card-heading { margin-bottom: 0.85rem; }
+.example-card-heading h3 { margin: 0; font-size: 1rem; }
+.example-card-heading p { margin: 0.25rem 0 0; color: var(--muted); font-size: 0.9rem; }
+.example-actions { margin-top: 0.65rem; }
+.example-editor-host .cm-editor { min-height: 11rem; }
+.example-result { margin-top: 0.8rem; }
+.example-result:empty { display: none; }
+.example-result-header { display: flex; align-items: center; gap: 1rem; font-size: 0.9rem; font-weight: 600; }
+.example-result-duration { margin-left: auto; color: var(--muted); font-size: 0.82rem; font-weight: 400; }
+.example-result.status-succeeded .example-result-status { color: var(--ok); }
+.example-result:not(.status-succeeded) .example-result-status { color: var(--bad); }
+.example-output {
+    max-height: 18rem; margin: 0.55rem 0 0; padding: 0.75rem 0.9rem; overflow: auto;
+    background: #0b0d12; border: 1px solid var(--border); border-radius: 8px;
+}
+.example-diagnostic { margin-top: 0.65rem; }
+.example-diagnostic .result-message { margin: 0; }
+
 .challenge {
     margin-top: 2rem; padding: 1.2rem 1.4rem;
     background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
@@ -177,9 +211,12 @@ pre code { background: none; padding: 0; }
 .btn-restore { flex: none; }
 
 @media (max-width: 760px) {
-    .layout { grid-template-columns: 1fr; }
-    .sidebar { border-right: 0; border-bottom: 1px solid var(--border); }
-    .content { padding: 1.2rem 1rem; }
-    .submit-row, .attempt-summary, .attempt-actions { align-items: stretch; flex-direction: column; }
-    .tests-hint, .attempt-duration { margin-left: 0; }
+    .layout { grid-template-columns: minmax(0, 1fr); }
+    .sidebar { min-width: 0; border-right: 0; border-bottom: 1px solid var(--border); }
+    .content { width: 100%; min-width: 0; padding: 1.2rem 1rem; }
+    .editor-host .cm-editor { min-width: 0; }
+    .examples-heading, .submit-row, .attempt-summary, .attempt-actions {
+        align-items: stretch; flex-direction: column;
+    }
+    .tests-hint, .attempt-duration, .example-result-duration { margin-left: 0; }
 }

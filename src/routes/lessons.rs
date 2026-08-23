@@ -6,7 +6,7 @@ use crate::app::AppState;
 use crate::db::DEFAULT_USER_ID;
 use crate::grading::GradeResult;
 use crate::lessons::loader::render_markdown;
-use crate::lessons::LessonAsset;
+use crate::lessons::{ExampleSpec, LessonAsset};
 use crate::routes::{
     build_sidebar, is_unlocked, render_attempt_history, render_result, SidebarItem, HISTORY_LIMIT,
 };
@@ -20,6 +20,7 @@ struct LessonTemplate {
     body_html: String,
     instructions_html: String,
     hints_html: Vec<String>,
+    examples: Vec<ExampleSpec>,
     assets: Vec<LessonAsset>,
     starter: String,
     original_starter: String,
@@ -82,6 +83,7 @@ pub async fn show(State(state): State<AppState>, Path(slug): Path<String>) -> Re
             .iter()
             .map(|hint| render_markdown(hint))
             .collect(),
+        examples: lesson.task.examples.clone(),
         assets: lesson.assets.clone(),
         starter,
         original_starter: lesson.task.starter.clone(),

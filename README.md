@@ -69,11 +69,23 @@ starter = "{ a, b }:\n# your code here"
 hints = ["Start with the function argument pattern."]
 timeout_seconds = 5
 
+[[examples]]                # learner-facing; editable and run without grading
+id = "function-application"
+title = "Apply a function"
+description = "Change the arguments and inspect the result."
+type = "nix_eval"          # nix_eval | nix_build
+source = "({ a, b }: a + b) { a = 2; b = 3; }"
+result = "value"           # value | file | run
+
 [[tests]]                   # trusted; never sent to the browser
 name = "adds two positive numbers"
 input = "{ a = 2; b = 3; }" # optional: applies the solution as a function
 expected = "5"
 ```
+
+Build examples use `result = "file"` or `result = "run"` with a safe relative
+`result_path`. Example runs use the same isolated sandbox as submissions, but
+are not persisted and never update lesson progress.
 
 ## Security: submissions are treated as malicious
 

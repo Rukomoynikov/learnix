@@ -25,11 +25,7 @@ pub async fn index(State(state): State<AppState>) -> Response {
     let items = build_sidebar(&state.curriculum, &progress, None);
     let total = items.len();
     let completed = items.iter().filter(|i| i.status == "completed").count();
-    let percent = if total == 0 {
-        0
-    } else {
-        (completed * 100 / total) as u32
-    };
+    let percent = (completed * 100).checked_div(total).unwrap_or(0) as u32;
 
     let tpl = HomeTemplate {
         items,
